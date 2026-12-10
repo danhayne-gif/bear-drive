@@ -1,0 +1,20 @@
+{
+  "name": "Bear Drive — DriveGrid Tactical Planner",
+  "short_name": "Bear Drive",
+  "description": "Offline-capable Pennsylvania big woods bear & deer drive tactical planner with WMU selector, GPX export/import, safety sector crossfire alerts, Walk-to-Stand HUD, and Zero-Signal QR sync.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d14",
+  "theme_color": "#0f172a",
+  "categories": ["navigation", "sports", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

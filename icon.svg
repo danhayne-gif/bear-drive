@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090d14"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#ring)" stroke-width="18" stroke-dasharray="28 16"/>
+  <circle cx="256" cy="256" r="126" fill="none" stroke="#22c55e" stroke-width="10" opacity="0.65"/>
+  <!-- Crosshair ticks -->
+  <line x1="256" y1="36" x2="256" y2="108" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+  <line x1="256" y1="404" x2="256" y2="476" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+  <line x1="36" y1="256" x2="108" y2="256" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+  <line x1="404" y1="256" x2="476" y2="256" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+  <!-- Stylized Bear Paw / Drive Arrow -->
+  <ellipse cx="256" cy="284" rx="54" ry="44" fill="#f97316"/>
+  <circle cx="198" cy="212" r="20" fill="#f59e0b"/>
+  <circle cx="236" cy="188" r="21" fill="#f59e0b"/>
+  <circle cx="276" cy="188" r="21" fill="#f59e0b"/>
+  <circle cx="314" cy="212" r="20" fill="#f59e0b"/>
+  <path d="M256 250 L282 296 L256 284 L230 296 Z" fill="#090d14"/>
+</svg>
