@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — DriveGrid Tactical Planner (v2.2.1-pa-field)</title>
+  <title>Bear Drive — DriveGrid Tactical Planner (v2.2.2-pa-field)</title>
 
   <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
   <link rel="stylesheet" href="./vendor/tailwind.min.css">
@@ -253,7 +253,7 @@
       <div class="header-location-info min-w-0">
         <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
-          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2.1-pa-field</span>
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2.2-pa-field</span>
           <button id="btn-wmu-selector" onclick="openWMUModal()" class="bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location">
             <span id="header-wmu-badge">WMU 2F</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
@@ -268,7 +268,7 @@
           </button>
           <span class="header-status-separator" aria-hidden="true">•</span>
           <button id="wind-status-pill" onclick="cycleWindDirection()" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer shrink-0" title="Tap to cycle wind direction">
-            <i class="fa-solid fa-wind text-[9px]"></i> <span id="wind-status-text">12 mph NW</span>
+            <i class="fa-solid fa-wind text-[9px]"></i> <span id="wind-status-text">Wind not set</span>
           </button>
         </div>
       </div>
@@ -282,7 +282,7 @@
           <span id="gps-ping-dot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span id="gps-solid-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
         </span>
-        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS Ready • Elev --</span>
+        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS: waiting for fix • Elev --</span>
       </div>
 
       <!-- Explicit Start / Stop Drive Session Toggle (gates crossfire alerts on initial app open) -->
@@ -433,10 +433,10 @@
         <span class="text-[11px] sm:text-xs font-bold tracking-tight mt-0.5 text-purple-100">Gen Hunt</span>
       </button>
 
-      <!-- CLEAR BUTTON -->
-      <button id="btn-clear-all" onclick="requestClearAll()" class="bg-slate-800 hover:bg-red-900/40 text-slate-300 hover:text-red-300 rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-slate-700 hover:border-red-700/50 transition transform active:scale-95">
-        <i class="fa-solid fa-trash-can text-base sm:text-lg text-slate-400 hover:text-red-400"></i>
-        <span class="text-[11px] sm:text-xs font-semibold tracking-tight mt-0.5">Clear</span>
+      <!-- RESET MAP BUTTON (clears the whole drive back to a blank map, asks first) -->
+      <button id="btn-clear-all" onclick="requestClearAll()" aria-label="Reset map: clear the whole drive" title="Reset map: remove all standers, walkers, lanes, rally point, topo pins and measure lines" class="bg-red-950/70 hover:bg-red-900/60 text-red-200 rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-red-700/60 transition transform active:scale-95">
+        <i class="fa-solid fa-rotate-left text-base sm:text-lg text-red-300"></i>
+        <span class="text-[11px] sm:text-xs font-bold tracking-tight mt-0.5">Reset Map</span>
       </button>
 
     </div>
@@ -453,7 +453,7 @@
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-sliders text-amber-400"></i> Camp &amp; PA Bear Logic
-            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2.1-pa-field</span>
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2.2-pa-field</span>
           </h3>
           <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • Offline Maps • WMU 2F Research</p>
         </div>
@@ -464,6 +464,10 @@
 
       <!-- Drawer Body -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <button onclick="closeToolsDrawer(); requestClearAll();" class="w-full bg-red-950/70 hover:bg-red-900/60 border border-red-700/60 text-red-200 font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-2">
+          <i class="fa-solid fa-rotate-left"></i> Reset Map (clear the whole drive)
+        </button>
 
         <!-- 0. PA Bear Research Season, Timing & Ground Scoring (Ranked Rules #1–#9) -->
         <section class="bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 space-y-2.5">
@@ -532,6 +536,7 @@
             No standers placed yet. Place crew or tap <strong>Gen Hunt</strong>.
           </div>
           <div id="drawer-crew-roster" class="space-y-1 max-h-36 overflow-y-auto"></div>
+          <p class="text-[10px] text-slate-400">At-stand marks stay on the phone that tapped them. Share a new QR code so the leader's phone shows them.</p>
         </section>
 
         <!-- 2. Offline Maps & Mobile PWA Install (Zooms 12–16 + Progress Bar + storage.persist) -->
@@ -574,7 +579,7 @@
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
               <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Wind</div>
-              <div id="drawer-wind-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">12 mph NW</div>
+              <div id="drawer-wind-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">Wind not set</div>
             </div>
           </div>
           <div class="text-[10px] text-slate-400">
@@ -710,6 +715,7 @@
         <i class="fa-solid fa-circle-check text-base"></i>
         <span id="btn-confirm-at-stand-text">I'm at My Stand</span>
       </button>
+      <p class="text-[10px] text-slate-400 text-center">Marks you on this phone only. The leader sees it after you share a new QR code.</p>
       <div class="flex items-center gap-2">
         <button onclick="simulateHUDStep()" class="flex-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-cyan-300 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-slate-700">
           <i class="fa-solid fa-shoe-prints"></i> Test Step (-15 yds)
@@ -801,7 +807,7 @@
   <div id="print-sheet" class="p-8 font-sans">
     <div class="border-b-2 border-black pb-4 mb-4 flex justify-between items-end">
       <div>
-        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2.1-pa-field)</span></h1>
+        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2.2-pa-field)</span></h1>
         <p id="print-wmu-line" class="text-sm text-gray-700">PA WMU 2F — East Hickory Creek Drive Plan</p>
         <p id="print-season-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
         <p id="print-radio-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
@@ -840,7 +846,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const BUILD_VERSION = 'v2.2.1-pa-field';
+    const BUILD_VERSION = 'v2.2.2-pa-field';
     const MAX_PA_PARTY = 25;
     const FULL_RIFLE_CHECK_YARDS = 2000;
 
@@ -912,8 +918,13 @@
     // Camp Meta
     let radioChannel = '';
     let driveNotes = '';
-    let currentWindSpeed = 12;
-    let currentWindAngle = 315; // NW Wind (blowing FROM 315 deg, blowing TOWARD 135 deg SE)
+    // Wind is NOT set until it is synced live or entered by hand (review fix 6).
+    // currentWindAngle / currentWindSpeed are only meaningful while windIsSet() is true.
+    let currentWindSpeed = null;   // mph, only known from a live sync
+    let currentWindAngle = 0;      // degrees the wind blows FROM
+    let windSource = null;         // null = not set, 'live' = synced, 'manual' = set by hand
+    let windSetAt = 0;             // ms timestamp of the last sync / hand entry
+    const WIND_MAX_AGE_MS = 12 * 60 * 60 * 1000; // a saved or shared wind older than 12 h counts as not set
 
     // User GPS, Elevation Throttle & Honest Offline Fallback
     let userLat = currentWMU.lat;
@@ -926,6 +937,10 @@
     let userLocationMarker = null;
     let userAccuracyCircle = null;
     let simulatedGPSActive = false;
+    // GPS fix state (review fix 5): userLat/userLng are only a real position when hasGPSFix() is true
+    let gpsState = 'waiting';      // 'waiting' | 'live' | 'denied' | 'nofix' | 'unsupported' | 'simulated'
+    let gpsFixAt = 0;
+    let gpsLostSignal = false;     // had a fix, then the receiver stopped reporting
 
     // Walk-to-Stand HUD, Live Compass & Screen Wake Lock
     let activeHUDTarget = null;
@@ -938,6 +953,10 @@
     let hudWakeLock = null;
     let toastTimer = null;
     let cachedTileCount = 0;
+    let driveAreaCache = { checked: false, ready: false, missing: 0, total: 0, layer: '' }; // review fix 7
+    let driveAreaCheckTimer = null;
+    let lanesUnknown = []; // hunters with no lane direction yet (no wind, no opposite line)
+    let syncDecodeBusy = false;
 
     // QR & PWA
     let html5QrScanner = null;
@@ -947,7 +966,8 @@
     // Tile URL templates for Offline Pre-Cache
     const TILE_TEMPLATES = {
       'USGS Topo': 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
-      'OpenTopoMap': 'https://a.tile.opentopomap.org/{z}/{y}/{x}.png',
+      // One subdomain only, so the tiles saved for offline use are the same URLs the map asks for
+      'OpenTopoMap': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
       'Esri Satellite': 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
     };
 
@@ -1026,7 +1046,7 @@
         attribution: 'USGS National Map'
       });
 
-      const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{y}/{x}.png', {
+      const openTopo = L.tileLayer(TILE_TEMPLATES['OpenTopoMap'], {
         maxZoom: 17,
         attribution: 'OpenTopoMap'
       });
@@ -1054,11 +1074,13 @@
 
       map.on('baselayerchange', (e) => {
         activeBaseLayerName = e.name;
+        scheduleDriveAreaCacheCheck();
       });
       map.on('overlayadd', syncCheckboxesFromMap);
       map.on('overlayremove', syncCheckboxesFromMap);
       map.on('moveend', () => {
         updateShootingHours();
+        scheduleDriveAreaCacheCheck();
       });
       map.on('click', onMapClick);
 
@@ -1234,7 +1256,7 @@
     function setupNetworkListeners() {
       window.addEventListener('online', () => {
         updateOfflineBadge();
-        fetchElevation(userLat, userLng, true);
+        if (hasGPSFix()) fetchElevation(userLat, userLng, true);
       });
       window.addEventListener('offline', () => {
         elevationIsStale = true;
@@ -1254,25 +1276,82 @@
       if (!pill || !dot || !text) return;
 
       const online = navigator.onLine !== false;
-      const hasTiles = cachedTileCount >= 20;
+      // "Ready" only when this drive area's tiles (zooms 12-15, current base map) are really in the cache
+      const areaReady = driveAreaCache.checked && driveAreaCache.ready && driveAreaCache.layer === activeBaseLayerName;
+      const areaKnownMissing = driveAreaCache.checked && !driveAreaCache.ready && driveAreaCache.layer === activeBaseLayerName;
 
-      if (!online && hasTiles) {
+      if (!online && areaReady) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         pill.className = 'keep-compact bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = `OFFLINE • Map Ready (${cachedTileCount})`;
-      } else if (!online && !hasTiles) {
+        text.innerText = 'OFFLINE • Map Ready Here';
+      } else if (!online) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse';
         pill.className = 'keep-compact bg-red-950/90 border border-red-500/70 text-red-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = 'NO SIGNAL • Map Not Cached';
-      } else if (hasTiles) {
+        text.innerText = cachedTileCount > 0 ? 'NO SIGNAL • Area Not Cached' : 'NO SIGNAL • Map Not Cached';
+      } else if (areaReady) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = `Offline Map: Ready (${cachedTileCount})`;
+        text.innerText = 'Offline Map: Ready Here';
       } else {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
         pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 text-amber-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = cachedTileCount > 0 ? `Offline Map: Partial (${cachedTileCount})` : 'Offline Map: Not Cached';
+        text.innerText = cachedTileCount === 0
+          ? 'Offline Map: Not Cached'
+          : (areaKnownMissing ? 'Offline Map: Not This Area' : 'Offline Map: Checking');
       }
+      pill.title = areaReady
+        ? `This drive area is saved offline on ${activeBaseLayerName} (zooms 12–15). Tap to save more.`
+        : (cachedTileCount > 0
+            ? `${cachedTileCount} tiles saved on this phone, but not all of this drive area on ${activeBaseLayerName}. Tap to save it.`
+            : 'No map saved offline yet — tap to save this area.');
+    }
+
+    // Points that define "this drive area": crew and rally point, or the map center when nothing is placed
+    function getDriveAreaPoints() {
+      const pts = [...standers, ...walkers].map(p => ({ lat: p.lat, lng: p.lng }));
+      if (rallyPoint) pts.push({ lat: rallyPoint.lat, lng: rallyPoint.lng });
+      if (pts.length === 0 && map) {
+        const c = map.getCenter();
+        pts.push({ lat: c.lat, lng: c.lng });
+      }
+      return pts.slice(0, 30);
+    }
+
+    function tileUrlFor(template, lat, lng, z) {
+      const t = latLngToTile(lat, lng, z);
+      return template.replace('{z}', z).replace('{x}', t.x).replace('{y}', t.y);
+    }
+
+    function scheduleDriveAreaCacheCheck() {
+      if (driveAreaCheckTimer) clearTimeout(driveAreaCheckTimer);
+      driveAreaCheckTimer = setTimeout(checkDriveAreaCache, 700);
+    }
+
+    // Looks in the tile cache for the tile under every drive-area point at zooms 12-15
+    async function checkDriveAreaCache() {
+      driveAreaCheckTimer = null;
+      const layer = activeBaseLayerName;
+      const template = TILE_TEMPLATES[layer];
+      if (!('caches' in window) || !template || !map) {
+        driveAreaCache = { checked: true, ready: false, missing: 0, total: 0, layer };
+        updateOfflineBadge();
+        return;
+      }
+      try {
+        const cache = await caches.open('beardrive-tiles-v2');
+        const urls = new Set();
+        getDriveAreaPoints().forEach(p => {
+          [12, 13, 14, 15].forEach(z => urls.add(tileUrlFor(template, p.lat, p.lng, z)));
+        });
+        let missing = 0;
+        for (const u of urls) {
+          if (!(await cache.match(u))) missing++;
+        }
+        driveAreaCache = { checked: true, ready: urls.size > 0 && missing === 0, missing, total: urls.size, layer };
+      } catch (e) {
+        driveAreaCache = { checked: true, ready: false, missing: 0, total: 0, layer };
+      }
+      updateOfflineBadge();
     }
 
     function registerPWA() {
@@ -1344,19 +1423,35 @@
       const MAX_PRECACHE_TILES = 450;
       const template = TILE_TEMPLATES[activeBaseLayerName] || TILE_TEMPLATES['USGS Topo'];
       const urlSet = new Set();
+      const savedZooms = [];
+      const skippedZooms = [];
 
+      // Whole zoom levels only: a zoom that would pass the cap is skipped (with the ones above it)
+      // and named in the result, instead of being cut off part way without a word.
       for (const z of zooms) {
+        if (skippedZooms.length > 0) { skippedZooms.push(z); continue; }
         const nw = latLngToTile(bounds.getNorth(), bounds.getWest(), z);
         const se = latLngToTile(bounds.getSouth(), bounds.getEast(), z);
+        const zoomUrls = [];
         for (let x = Math.min(nw.x, se.x); x <= Math.max(nw.x, se.x); x++) {
           for (let y = Math.min(nw.y, se.y); y <= Math.max(nw.y, se.y); y++) {
-            urlSet.add(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-            if (urlSet.size >= MAX_PRECACHE_TILES) break;
+            zoomUrls.push(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
           }
-          if (urlSet.size >= MAX_PRECACHE_TILES) break;
         }
-        if (urlSet.size >= MAX_PRECACHE_TILES) break;
+        if (urlSet.size + zoomUrls.length > MAX_PRECACHE_TILES) {
+          skippedZooms.push(z);
+          continue;
+        }
+        zoomUrls.forEach(u => urlSet.add(u));
+        savedZooms.push(z);
       }
+
+      const zoomLabel = savedZooms.length > 0
+        ? `Z${savedZooms[0]}–${savedZooms[savedZooms.length - 1]}`
+        : 'no zooms';
+      const capNote = skippedZooms.length > 0
+        ? ` Zoom ${skippedZooms.join(', ')} skipped: this view needs more than ${MAX_PRECACHE_TILES} tiles. Zoom in on the drive area and save again to add ${skippedZooms.length > 1 ? 'them' : 'it'}.`
+        : '';
 
       const urls = Array.from(urlSet);
       let done = 0;
@@ -1386,13 +1481,21 @@
         }));
         const pct = Math.round((done / Math.max(1, urls.length)) * 100);
         barEl.style.width = `${pct}%`;
-        progressEl.innerText = `Caching ${activeBaseLayerName} (Z12–16): ${done}/${urls.length} (${pct}%)`;
+        progressEl.innerText = `Caching ${activeBaseLayerName} (${zoomLabel}): ${done}/${urls.length} (${pct}%)`;
       }
 
       btnEl.disabled = false;
       await updateCachedTileCount();
-      progressEl.innerText = `Saved ${okCount} tiles (Z12–16)${persisted ? ' • Persistent storage locked' : ''}`;
-      showToast('Camp Map Cached Offline', `Saved ${okCount} ${activeBaseLayerName} tiles across zooms 12–16 for zero-signal woods use.`);
+      await checkDriveAreaCache();
+      const failed = urls.length - okCount;
+      const areaLine = driveAreaCache.ready
+        ? ' This drive area is ready offline.'
+        : ' This drive area is NOT fully saved yet.';
+      progressEl.innerText = `Saved ${okCount} of ${urls.length} tiles (${zoomLabel})${failed > 0 ? `, ${failed} failed` : ''}${persisted ? ' • Persistent storage locked' : ''}.${capNote}`;
+      showToast(
+        skippedZooms.length > 0 || failed > 0 ? 'Map Saved In Part' : 'Camp Map Cached Offline',
+        `Saved ${okCount} ${activeBaseLayerName} tiles (${zoomLabel}).${areaLine}${capNote}`
+      );
     }
 
     async function updateCachedTileCount() {
@@ -1404,6 +1507,7 @@
         const el = document.getElementById('pwa-cache-count');
         if (el) el.innerText = `${cachedTileCount} tiles cached`;
         updateOfflineBadge();
+        scheduleDriveAreaCacheCheck();
       } catch (e) {
         updateOfflineBadge();
       }
@@ -1452,10 +1556,7 @@
       currentWMU = found;
       applyWMUHeader();
       map.flyTo([found.lat, found.lng], 14);
-      userLat = found.lat;
-      userLng = found.lng;
-      updateUserMarker(userLat, userLng, 40);
-      fetchElevation(userLat, userLng, true);
+      // The map moves to the WMU; the You Are Here dot stays on the real GPS fix (or stays hidden)
       updateShootingHours();
       renderBearTerrainOverlays();
       updateDriveMetrics();
@@ -1531,22 +1632,64 @@
     }
 
     // ==================== WEATHER, WIND & PA LEGAL SHOOTING HOURS ====================
+    function windIsSet() {
+      return windSource === 'live' || windSource === 'manual';
+    }
+
+    function windLabel() {
+      if (!windIsSet()) return 'Wind not set';
+      const sector = getCompassSector(currentWindAngle);
+      return typeof currentWindSpeed === 'number' ? `${currentWindSpeed} mph ${sector}` : `${sector} wind`;
+    }
+
+    // Applies a saved or shared wind only if it was really synced or entered, and is recent
+    function applyWindRecord(rec, clearIfMissing) {
+      const ok = rec && (rec.windSource === 'live' || rec.windSource === 'manual') &&
+        typeof rec.windAngle === 'number' && isFinite(rec.windAngle) &&
+        typeof rec.windSetAt === 'number' && (Date.now() - rec.windSetAt) < WIND_MAX_AGE_MS;
+      if (ok) {
+        currentWindAngle = ((Math.round(rec.windAngle) % 360) + 360) % 360;
+        currentWindSpeed = (typeof rec.windSpeed === 'number' && isFinite(rec.windSpeed)) ? Math.round(rec.windSpeed) : null;
+        windSource = rec.windSource;
+        windSetAt = rec.windSetAt;
+      } else if (clearIfMissing) {
+        windSource = null;
+        currentWindSpeed = null;
+        windSetAt = 0;
+      }
+      updateWindDisplays();
+      return ok;
+    }
+
     function cycleWindDirection() {
-      currentWindAngle = (currentWindAngle + 45) % 360;
+      if (!windIsSet()) {
+        currentWindAngle = 0; // first tap starts at N
+      } else {
+        currentWindAngle = (currentWindAngle + 45) % 360;
+      }
+      windSource = 'manual';
+      windSetAt = Date.now();
       crossfireUserEdited = true;
       updateWindDisplays();
       updateAllWalkerVectors();
       saveState();
       const sector = getCompassSector(currentWindAngle);
-      showToast('Wind Direction Updated', `Wind blowing FROM ${sector} (${currentWindAngle}°) at ${currentWindSpeed} mph.`);
+      showToast('Wind Set By Hand', `Wind blowing FROM ${sector} (${currentWindAngle}°)${typeof currentWindSpeed === 'number' ? ` at ${currentWindSpeed} mph` : ''}. Tap again to turn it 45°.`);
     }
 
     function updateWindDisplays() {
-      const sector = getCompassSector(currentWindAngle);
-      const label = `${currentWindSpeed} mph ${sector}`;
+      const label = windLabel();
+      const pill = document.getElementById('wind-status-pill');
       document.getElementById('wind-status-text').innerText = label;
       document.getElementById('drawer-wind-text').innerText = label;
-      document.getElementById('print-wind').innerText = `Wind: ${label}`;
+      document.getElementById('print-wind').innerText = windIsSet() ? `Wind: ${label}${windSource === 'manual' ? ' (set by hand)' : ''}` : 'Wind: not set';
+      if (pill) {
+        pill.classList.toggle('text-amber-400', windIsSet());
+        pill.classList.toggle('text-slate-400', !windIsSet());
+        pill.title = windIsSet()
+          ? `Wind ${windSource === 'live' ? 'synced live' : 'set by hand'}. Tap to turn it 45°.`
+          : 'Wind not set — tap to set it by hand, or sync live wind in Tools.';
+      }
     }
 
     async function fetchLiveWeather() {
@@ -1554,13 +1697,18 @@
       try {
         const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(4)}&longitude=${c.lng.toFixed(4)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=mph`);
         const data = await res.json();
-        if (data && data.current) {
+        if (data && data.current && typeof data.current.wind_speed_10m === 'number' && typeof data.current.wind_direction_10m === 'number') {
           currentWindSpeed = Math.round(data.current.wind_speed_10m);
-          currentWindAngle = Math.round(data.current.wind_direction_10m);
+          currentWindAngle = Math.round(data.current.wind_direction_10m) % 360;
+          windSource = 'live';
+          windSetAt = Date.now();
+          crossfireUserEdited = true;
           updateWindDisplays();
           updateAllWalkerVectors();
           saveState();
           showToast('Live Wind Synced', `Current wind: ${currentWindSpeed} mph from ${getCompassSector(currentWindAngle)} (${currentWindAngle}°).`);
+        } else {
+          showToast('Wind Not Synced', 'The weather service sent no wind reading. Tap the wind pill in the header to set it by hand.');
         }
       } catch (e) {
         showToast('Offline Wind Mode', 'No signal for live weather — tap the wind pill in the header to set wind manually.');
@@ -1613,37 +1761,75 @@
     }
 
     // ==================== GPS & HONEST THROTTLED ELEVATION ====================
+    // True only when userLat/userLng hold a real GPS reading (or the simulated test position)
+    function hasGPSFix() {
+      return gpsState === 'live' || gpsState === 'simulated';
+    }
+
     function setupGPS() {
       renderElevationText();
-      fetchElevation(userLat, userLng, true);
 
       if ('geolocation' in navigator) {
         navigator.geolocation.watchPosition(
           (position) => {
             if (simulatedGPSActive) return;
+            const firstFix = gpsState !== 'live';
+            gpsState = 'live';
+            gpsLostSignal = false;
+            gpsFixAt = Date.now();
             userLat = position.coords.latitude;
             userLng = position.coords.longitude;
             updateUserMarker(userLat, userLng, position.coords.accuracy);
             // Throttled inside fetchElevation (at most once per 60s or >=50 yds moved)
-            fetchElevation(userLat, userLng, false);
+            fetchElevation(userLat, userLng, firstFix);
+            renderElevationText();
             if (activeHUDTarget) updateHUDDisplay();
           },
           (error) => {
-            console.warn('GPS tracking fallback:', error.message);
-            updateUserMarker(userLat, userLng, 40);
+            console.warn('GPS note:', error.message);
+            if (simulatedGPSActive) return;
+            if (error.code === 1) {
+              // Location permission denied: never show a position we don't have
+              gpsState = 'denied';
+              removeUserMarker();
+            } else if (gpsState === 'live') {
+              // Had a fix, receiver went quiet: keep the last fix but say how old it is
+              gpsLostSignal = true;
+            } else {
+              gpsState = 'nofix';
+              removeUserMarker();
+            }
+            renderElevationText();
+            if (activeHUDTarget) updateHUDDisplay();
           },
           { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
         );
       } else {
-        updateUserMarker(userLat, userLng, 50);
+        gpsState = 'unsupported';
+        renderElevationText();
       }
+    }
+
+    function gpsStatusLabel() {
+      if (gpsState === 'simulated') return 'GPS Simulated';
+      if (gpsState === 'live') {
+        if (gpsLostSignal) {
+          const mins = Math.max(1, Math.round((Date.now() - gpsFixAt) / 60000));
+          return `GPS Last Fix ${mins}m ago`;
+        }
+        return navigator.onLine === false ? 'GPS Live (no signal)' : 'GPS Live';
+      }
+      if (gpsState === 'denied') return 'No GPS (permission off)';
+      if (gpsState === 'unsupported') return 'No GPS on device';
+      if (gpsState === 'nofix') return 'No GPS Fix';
+      return 'GPS: waiting for fix';
     }
 
     function renderElevationText() {
       const el = document.getElementById('gps-status-text');
       if (!el) return;
-      const gpsLabel = navigator.onLine === false ? 'GPS Offline' : 'GPS Active';
-      if (lastKnownElevation !== null) {
+      const gpsLabel = gpsStatusLabel();
+      if (hasGPSFix() && lastKnownElevation !== null) {
         el.innerText = `${gpsLabel} • ${lastKnownElevation.toLocaleString()} ft${elevationIsStale ? ' (stale)' : ''}`;
       } else {
         el.innerText = `${gpsLabel} • Elev --`;
@@ -1706,7 +1892,7 @@
         });
 
         userLocationMarker = L.marker([lat, lng], { icon }).addTo(map)
-          .bindPopup('<b>You Are Here</b><br>Live GPS Receiver Active', { minWidth: 160 });
+          .bindPopup(gpsMarkerPopupText(), { minWidth: 160 });
         userAccuracyCircle = L.circle([lat, lng], {
           radius: accuracy,
           color: '#06b6d4',
@@ -1718,22 +1904,43 @@
         userLocationMarker.setLatLng([lat, lng]);
         userAccuracyCircle.setLatLng([lat, lng]);
         userAccuracyCircle.setRadius(accuracy);
+        userLocationMarker.setPopupContent(gpsMarkerPopupText());
       }
     }
 
+    function gpsMarkerPopupText() {
+      return gpsState === 'simulated'
+        ? '<b>Simulated Position</b><br>Test position, not your real location'
+        : '<b>You Are Here</b><br>Live GPS fix';
+    }
+
+    function removeUserMarker() {
+      if (userLocationMarker) { map.removeLayer(userLocationMarker); userLocationMarker = null; }
+      if (userAccuracyCircle) { map.removeLayer(userAccuracyCircle); userAccuracyCircle = null; }
+    }
+
     function centerOnUser() {
-      if (map && userLat && userLng) {
+      if (!hasGPSFix()) {
+        showToast('No GPS Fix', gpsState === 'denied'
+          ? 'Location permission is off for this app, so your position is unknown. Turn it on in the phone settings.'
+          : 'Your position is not known yet. Step into the open and give the phone a minute.');
+        return;
+      }
+      if (map) {
         map.flyTo([userLat, userLng], 15);
       }
     }
 
     function enableSimulatedGPS() {
       simulatedGPSActive = true;
+      gpsState = 'simulated';
+      gpsLostSignal = false;
       const center = map.getCenter();
       userLat = center.lat;
       userLng = center.lng;
       updateUserMarker(userLat, userLng, 25);
       fetchElevation(userLat, userLng, true);
+      renderElevationText();
       if (activeHUDTarget) updateHUDDisplay();
       showToast('Simulated GPS Set', 'Placed your current simulated location at map center.');
     }
@@ -2118,7 +2325,7 @@
       saveState();
 
       if (item.atStandAt) {
-        showToast('Stand Placement Confirmed', `${item.hunter || item.title} marked in position at ${item.atStandAt}.`);
+        showToast('Marked On This Phone Only', `${item.hunter || item.title} marked in position at ${item.atStandAt}. The leader sees it only after you share a new QR code.`);
       }
     }
 
@@ -2130,7 +2337,8 @@
         const wCentroid = getCentroid(walkers);
         return (calculateBearing(stander.lat, stander.lng, wCentroid.lat, wCentroid.lng) + 180) % 360;
       }
-      return (currentWindAngle + 180) % 360;
+      // No walkers and no hand-set lane: downwind only if the wind is really set, otherwise unknown
+      return windIsSet() ? (currentWindAngle + 180) % 360 : null;
     }
 
     function rotateStanderSector(id, deltaDeg) {
@@ -2140,7 +2348,7 @@
         s.manualBearing = null;
       } else {
         const base = getStanderBearing(s);
-        s.manualBearing = (Math.round(base) + deltaDeg + 360) % 360;
+        s.manualBearing = (Math.round(base === null ? 0 : base) + deltaDeg + 360) % 360;
       }
       crossfireUserEdited = true;
       crossfireDismissed = false;
@@ -2167,6 +2375,7 @@
       }
 
       const targetBearing = getStanderBearing(stander);
+      if (targetBearing === null) { stander.sectorPolygon = null; return; }
       const radiusMeters = 125;
       const arcPts = createSectorPoints(stander.lat, stander.lng, radiusMeters, targetBearing - 22.5, targetBearing + 22.5);
       const color = isHazard ? '#ef4444' : '#22c55e';
@@ -2187,17 +2396,23 @@
         const sCentroid = getCentroid(primaryStanders.length > 0 ? primaryStanders : standers);
         return calculateBearing(walker.lat, walker.lng, sCentroid.lat, sCentroid.lng);
       }
-      return (currentWindAngle + 180) % 360;
+      return windIsSet() ? (currentWindAngle + 180) % 360 : null;
     }
 
     // Full-Range Rifle Crossfire Engine (2,000 yds, lists EVERY overlap, gated on initial open until Start Drive or edit)
     // Checks every hunter as a shooter: standers along their safety sector, walkers along their push direction.
     function checkCrossfireSafety() {
       const hazards = [];
+      lanesUnknown = [];
 
       standers.forEach(s => {
         s.hasCrossfire = false;
         const sectorBrg = getStanderBearing(s);
+        if (sectorBrg === null) {
+          lanesUnknown.push(s.hunter || s.title);
+          updateStanderSafetySector(s, false);
+          return;
+        }
 
         const targets = [
           ...standers.filter(other => other.id !== s.id).map(o => ({ label: o.hunter || o.title, lat: o.lat, lng: o.lng })),
@@ -2222,6 +2437,10 @@
       walkers.forEach(w => {
         w.hasCrossfire = false;
         const pushBrg = getWalkerPushBearing(w);
+        if (pushBrg === null) {
+          lanesUnknown.push(w.hunter || w.title);
+          return;
+        }
         const targets = [
           ...standers.map(o => ({ label: o.hunter || o.title, lat: o.lat, lng: o.lng })),
           ...walkers.filter(other => other.id !== w.id).map(o => ({ label: o.hunter || o.title, lat: o.lat, lng: o.lng }))
@@ -2255,6 +2474,13 @@
 
     // PA Bear Rule #4: Flag any Stander sitting upwind of the drive core or nearest escape corridor crossing
     function checkStanderWindFlags() {
+      if (!windIsSet()) {
+        // No wind entered: no scent flags at all, rather than flags from a made-up wind
+        standers.forEach(s => { s.hasWindFlag = false; });
+        refreshAllMarkerIcons();
+        document.getElementById('wind-warning-banner').classList.add('hidden');
+        return [];
+      }
       const scentBlowsToward = (currentWindAngle + 180) % 360;
       const flaggedNames = [];
 
@@ -2307,10 +2533,17 @@
 
       const windFlagged = standers.filter(s => s.hasWindFlag).map(s => s.hunter || s.title);
       const parts = [];
+      const checkedCount = standers.length + walkers.length - lanesUnknown.length;
       if (hazards.length > 0) {
         parts.push(`<div class="text-red-300 font-semibold">⚠️ ${hazards.length} Rifle-Range Lane Overlap${hazards.length > 1 ? 's' : ''}: ${escapeHTML(hazards.join(' • '))}</div>`);
-      } else {
-        parts.push(`<div class="text-emerald-400 font-semibold">✓ No lane overlaps found for ${standers.length} stander${standers.length === 1 ? '' : 's'} and ${walkers.length} walker${walkers.length === 1 ? '' : 's'} (checked to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds)</div>`);
+      } else if (checkedCount > 0) {
+        parts.push(`<div class="text-emerald-400 font-semibold">✓ No lane overlaps found for the ${checkedCount} hunter${checkedCount === 1 ? '' : 's'} with a lane (checked to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds)</div>`);
+      }
+      if (lanesUnknown.length > 0) {
+        parts.push(`<div class="text-amber-300 font-semibold mt-1">Not checked: ${escapeHTML(lanesUnknown.join(', '))} ${lanesUnknown.length === 1 ? 'has' : 'have'} no lane yet. Set the wind, or place both standers and walkers.</div>`);
+      }
+      if (!windIsSet()) {
+        parts.push(`<div class="text-slate-400 mt-1">💨 Wind not set, so no scent warnings. Tap the wind pill or sync live wind.</div>`);
       }
       if (windFlagged.length > 0) {
         parts.push(`<div class="text-amber-300 mt-1">💨 Upwind Scent Warning: ${escapeHTML(windFlagged.join(', '))}</div>`);
@@ -2348,7 +2581,7 @@
           <button onclick="toggleCrewAtStand('${item.id}', '${item.role}')" class="keep-compact shrink-0 px-2 py-1 rounded text-[10px] font-bold ${
             item.atStandAt ? 'bg-amber-500/25 border border-amber-400 text-amber-200' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
           }">
-            ${item.atStandAt ? `✓ At Stand (${escapeHTML(item.atStandAt)})` : "Mark At Stand"}
+            ${item.atStandAt ? `✓ At Stand (${escapeHTML(item.atStandAt)})` : "Mark At Stand (this phone)"}
           </button>
         </div>
       `).join('');
@@ -2359,6 +2592,12 @@
       if (walker.arrowLine) map.removeLayer(walker.arrowLine);
       if (walker.arrowHeadMid) map.removeLayer(walker.arrowHeadMid);
       if (walker.arrowHeadTip) map.removeLayer(walker.arrowHeadTip);
+
+      walker.arrowLine = null;
+      walker.arrowHeadMid = null;
+      walker.arrowHeadTip = null;
+      // No stander line and no wind: the push direction is unknown, so draw no arrow
+      if (standers.length === 0 && !windIsSet()) return;
 
       let destLat, destLng;
 
@@ -2433,7 +2672,10 @@
       const isStander = type === 'stander';
       const colorClass = isStander ? 'text-emerald-400' : 'text-orange-400';
       const roleName = isStander ? 'Stander' : 'Walker';
-      const bearingDisplay = isStander ? `${Math.round(getStanderBearing(item))}° ${getCompassSector(getStanderBearing(item))}` : '';
+      const standerBrg = isStander ? getStanderBearing(item) : null;
+      const bearingDisplay = isStander
+        ? (standerBrg === null ? 'No lane yet (set wind)' : `${Math.round(standerBrg)}° ${getCompassSector(standerBrg)}`)
+        : '';
 
       const statusAlerts = isStander ? `
         ${item.hasCrossfire ? '<div class="mb-1.5 bg-red-950/80 border border-red-500/80 text-red-200 rounded px-2 py-1 text-[10px]">⚠️ Lane overlaps another hunter within rifle range — rotate sector.</div>' : ''}
@@ -2479,6 +2721,7 @@
             <button onclick="toggleCrewAtStand('${item.id}', '${type}')" class="w-full ${atStandClass} font-extrabold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-circle-check"></i> ${atStandLabel}
             </button>
+            <div class="text-[9px] text-slate-400 text-center -mt-0.5">Shows on this phone only. The leader sees it after a new QR share.</div>
             <button onclick="startHUDNavigation('${item.id}', '${type}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-compass"></i> Walk Here (HUD)
             </button>
@@ -2638,6 +2881,10 @@
 
     // Grok Fix #3: Ask before Generate Hunt Drive clears an existing crew plan, and keep Rally Point intentionally
     function requestGenerateHuntDrive() {
+      if (!windIsSet()) {
+        generateHuntDrive(); // shows the "set the wind first" note and changes nothing
+        return;
+      }
       if (standers.length > 0 || walkers.length > 0) {
         const rallyMsg = rallyPoint ? ' Your Truck / Rally Point will be kept.' : '';
         openConfirmModal(
@@ -2651,18 +2898,51 @@
       }
     }
 
+    // Reset Map: always answers (never a silent no-op), asks first, then wipes the drive back to a blank map
     function requestClearAll() {
-      if (standers.length === 0 && walkers.length === 0 && topoPins.length === 0 && !rallyPoint) return;
+      const hasAnything = standers.length > 0 || walkers.length > 0 || topoPins.length > 0 || !!rallyPoint ||
+        measurePoints.length > 0 || simulatedGPSActive;
+      if (!hasAnything) {
+        if (map && currentWMU) map.flyTo([currentWMU.lat, currentWMU.lng], 14);
+        showToast('Map Already Clear', 'Nothing is placed on the map. Moved the view back to the WMU.');
+        return;
+      }
+      const parts = [];
+      if (standers.length) parts.push(`${standers.length} Stander(s)`);
+      if (walkers.length) parts.push(`${walkers.length} Walker(s) and their lanes`);
+      if (rallyPoint) parts.push('the Truck / Rally Point');
+      if (topoPins.length) parts.push(`${topoPins.length} topo pin(s)`);
+      if (measurePoints.length) parts.push('measure lines');
+      if (simulatedGPSActive) parts.push('the simulated GPS marker');
       openConfirmModal(
-        'Clear Map & Drive Plan?',
-        `Remove all ${standers.length} Stander(s), ${walkers.length} Walker(s)${rallyPoint ? ', and your Truck / Rally Point' : ''}?`,
-        'Clear All',
-        () => clearDrivePlan(true)
+        'Reset Map?',
+        `This removes ${parts.join(', ')} from this phone and leaves a blank map. Saved drives, notes, wind and the offline map are kept.`,
+        'Reset Map',
+        () => resetMapToBlank()
       );
+    }
+
+    function resetMapToBlank() {
+      clearDrivePlan(true);
+      if (simulatedGPSActive) {
+        simulatedGPSActive = false;
+        gpsState = 'waiting';
+        gpsLostSignal = false;
+        removeUserMarker();
+        renderElevationText();
+      }
+      if (activeHUDTarget) closeHUD();
+      if (map && currentWMU) map.flyTo([currentWMU.lat, currentWMU.lng], 14);
+      scheduleDriveAreaCacheCheck();
+      showToast('Map Reset', 'The drive was cleared. Place new standers and walkers, or load a saved drive.');
     }
 
     // Snaps Standers to downwind sketched (unverified) corridor crossings when nearby + optional Back-Door Stander (Rule #5 & #8)
     function generateHuntDrive() {
+      if (!windIsSet()) {
+        showToast('Set the Wind First', 'Gen Hunt places standers downwind, so it needs the real wind. Sync live wind in Tools or tap the wind pill to set it by hand.');
+        return;
+      }
       clearDrivePlan(false); // Preserves Truck / Rally Point intentionally
       crossfireUserEdited = true;
       crossfireDismissed = false;
@@ -2768,6 +3048,7 @@
 
       standers = [];
       walkers = [];
+      lanesUnknown = [];
       if (alsoRemoveRally && rallyPoint) {
         map.removeLayer(rallyPoint.marker);
         rallyPoint = null;
@@ -2807,8 +3088,9 @@
 
       standers.forEach(s => {
         const label = s.hunter ? `${s.title} (${s.hunter})` : s.title;
-        const brg = Math.round(getStanderBearing(s));
-        const desc = `Stander | Safety Sector: ${brg} deg ${getCompassSector(brg)}${s.atStandAt ? ' | At Stand: ' + s.atStandAt : ''}${s.note ? ' | ' + s.note : ''}`;
+        const rawBrg = getStanderBearing(s);
+        const brg = rawBrg === null ? null : Math.round(rawBrg);
+        const desc = `Stander | Safety Sector: ${brg === null ? 'not set' : `${brg} deg ${getCompassSector(brg)}`}${s.atStandAt ? ' | At Stand: ' + s.atStandAt : ''}${s.note ? ' | ' + s.note : ''}`;
         lines.push(`  <wpt lat="${s.lat.toFixed(6)}" lon="${s.lng.toFixed(6)}"><name>${escapeXML(label)}</name><desc>${escapeXML(desc)}</desc><sym>Flag, Green</sym><type>Stander</type></wpt>`);
       });
 
@@ -2865,6 +3147,7 @@
             return;
           }
 
+          const doImport = () => {
           clearDrivePlan(false);
           const importedBounds = [];
           const skippedNames = [];
@@ -2873,7 +3156,7 @@
           wpts.forEach((w, idx) => {
             const lat = parseFloat(w.getAttribute('lat'));
             const lng = parseFloat(w.getAttribute('lon'));
-            if (isNaN(lat) || isNaN(lng)) return;
+            if (!isValidLatLng(lat, lng)) return;
 
             const name = w.querySelector('name')?.textContent?.trim() || '';
             const type = (w.querySelector('type')?.textContent || '').toLowerCase();
@@ -2908,6 +3191,19 @@
           closeToolsDrawer();
           showToast('GPX Imported!', `Loaded ${sCount} Standers and ${wCount} Walkers from ${file.name}.`);
           notifySkippedOverCap(skippedNames, 'GPX Import');
+          scheduleDriveAreaCacheCheck();
+          };
+
+          if (standers.length > 0 || walkers.length > 0) {
+            openConfirmModal(
+              'Replace Current Drive?',
+              `Importing ${file.name} (${wpts.length} waypoints) replaces this phone's ${standers.length} Stander(s) and ${walkers.length} Walker(s).`,
+              'Replace Drive',
+              doImport
+            );
+          } else {
+            doImport();
+          }
         } catch (err) {
           showToast('GPX Import Error', 'Could not parse that GPX XML file.');
         }
@@ -2959,6 +3255,8 @@
         driveWindow,
         windAngle: currentWindAngle,
         windSpeed: currentWindSpeed,
+        windSource,
+        windSetAt,
         radioChannel,
         driveNotes,
         rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
@@ -2991,8 +3289,8 @@
         driveWindow = d.driveWindow;
         document.getElementById('select-drive-window').value = driveWindow;
       }
-      if (typeof d.windAngle === 'number') currentWindAngle = d.windAngle;
-      if (typeof d.windSpeed === 'number') currentWindSpeed = d.windSpeed;
+      // A saved drive's wind is used only if it was synced or entered within the last 12 hours
+      applyWindRecord(d, false);
       radioChannel = d.radioChannel || '';
       driveNotes = d.driveNotes || '';
       document.getElementById('input-radio-channel').value = radioChannel;
@@ -3061,6 +3359,8 @@
           includeBackDoor: !!document.getElementById('chk-backdoor-stander')?.checked,
           windAngle: currentWindAngle,
           windSpeed: currentWindSpeed,
+          windSource,
+          windSetAt,
           radioChannel,
           driveNotes,
           rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
@@ -3100,9 +3400,8 @@
           document.getElementById('chk-backdoor-stander').checked = data.includeBackDoor;
         }
 
-        if (typeof data.windAngle === 'number') currentWindAngle = data.windAngle;
-        if (typeof data.windSpeed === 'number') currentWindSpeed = data.windSpeed;
-        updateWindDisplays();
+        // Older builds saved a 315°/12 mph default nobody set; only a real, recent wind is restored
+        applyWindRecord(data, true);
 
         radioChannel = data.radioChannel || '';
         driveNotes = data.driveNotes || '';
@@ -3274,6 +3573,24 @@
     function updateHUDDisplay() {
       if (!activeHUDTarget) return;
 
+      const arrowEl = document.getElementById('hud-arrow-container');
+      if (!hasGPSFix()) {
+        document.getElementById('hud-distance-text').innerHTML = `-- <span class="text-xl font-sans text-slate-400 font-bold">YDS</span>`;
+        document.getElementById('hud-bearing-text').innerText = 'No GPS fix';
+        arrowEl.style.transform = 'rotate(0deg)';
+        arrowEl.style.opacity = '0.15';
+        const pill = document.getElementById('hud-compass-pill');
+        if (pill) pill.innerText = gpsStatusLabel();
+        const st = document.getElementById('hud-proximity-status');
+        st.innerText = gpsState === 'denied'
+          ? 'Location permission is off: distance and direction unknown'
+          : 'No GPS fix yet: distance and direction unknown';
+        st.className = 'text-xs text-amber-300 font-bold mt-1';
+        updateHUDConfirmButton();
+        return;
+      }
+      arrowEl.style.opacity = '1';
+
       const distYds = Math.round(haversineDistanceYards(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng));
       const bearing = Math.round(calculateBearing(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng));
 
@@ -3298,14 +3615,21 @@
       }
 
       const statusEl = document.getElementById('hud-proximity-status');
-      if (distYds < 15) {
+      if (gpsLostSignal) {
+        statusEl.innerText = `GPS quiet: distance from your last fix ${Math.max(1, Math.round((Date.now() - gpsFixAt) / 60000))} min ago`;
+        statusEl.className = 'text-xs text-amber-300 font-bold mt-1';
+      } else if (distYds < 15) {
         statusEl.innerText = 'ON TARGET POST — TAP "I\'M AT MY STAND" BELOW';
         statusEl.className = 'text-xs text-emerald-400 font-extrabold animate-pulse mt-1';
       } else {
-        statusEl.innerText = 'In Transit to Assigned Post';
+        statusEl.innerText = gpsState === 'simulated' ? 'Simulated position (test)' : 'In Transit to Assigned Post';
         statusEl.className = 'text-xs text-slate-400 font-medium mt-1';
       }
+      updateHUDConfirmButton();
+    }
 
+    function updateHUDConfirmButton() {
+      if (!activeHUDTarget) return;
       const confirmedBadge = document.getElementById('hud-confirmed-badge');
       const confirmBtnText = document.getElementById('btn-confirm-at-stand-text');
       const confirmBtn = document.getElementById('btn-confirm-at-stand');
@@ -3325,6 +3649,10 @@
 
     function simulateHUDStep() {
       if (!activeHUDTarget) return;
+      if (!hasGPSFix()) {
+        showToast('No Position To Step From', 'There is no GPS fix. Use Simulate GPS in Tools to set a test position first.');
+        return;
+      }
       const dist = haversineDistanceYards(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng);
       if (dist <= 15) {
         userLat = activeHUDTarget.lat;
@@ -3395,16 +3723,30 @@
       }
     }
 
+    // Sync format 2 (v2.2.2+): carries titles, hunters, notes, hand-set lanes, wind and drive notes,
+    // so every phone draws the same lanes. Trailing empty fields are dropped to keep the QR small.
+    const SYNC_FORMAT = 2;
+
+    function trimTrailing(arr) {
+      const out = arr.slice();
+      while (out.length > 0 && (out[out.length - 1] === undefined || out[out.length - 1] === null || out[out.length - 1] === '')) out.pop();
+      return out;
+    }
+
     function buildSyncPayload() {
       const payload = {
         v: BUILD_VERSION,
+        f: SYNC_FORMAT,
         c: currentWMU.code,
         sp: driveSpecies,
         dw: driveWindow,
         r: radioChannel || undefined,
-        rp: rallyPoint ? [+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5)] : undefined,
-        s: standers.map(s => [s.hunter || s.title, +s.lat.toFixed(5), +s.lng.toFixed(5), s.atStandAt || undefined]),
-        w: walkers.map(w => [w.hunter || w.title, +w.lat.toFixed(5), +w.lng.toFixed(5), w.atStandAt || undefined])
+        n: driveNotes || undefined,
+        wd: windIsSet() ? trimTrailing([currentWindAngle, windSource === 'live' ? 'l' : 'm', windSetAt, currentWindSpeed]) : undefined,
+        rp: rallyPoint ? trimTrailing([+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5), rallyPoint.title !== 'Truck / Rally Point' ? rallyPoint.title : '']) : undefined,
+        s: standers.map(s => trimTrailing([s.title, +s.lat.toFixed(5), +s.lng.toFixed(5), s.atStandAt || '', s.hunter || '', s.note || '',
+          typeof s.manualBearing === 'number' ? Math.round(s.manualBearing) : null])),
+        w: walkers.map(w => trimTrailing([w.title, +w.lat.toFixed(5), +w.lng.toFixed(5), w.atStandAt || '', w.hunter || '', w.note || '']))
       };
       return JSON.stringify(payload);
     }
@@ -3412,14 +3754,18 @@
     function generateQRCode() {
       const container = document.getElementById('qrcode-canvas-box');
       container.innerHTML = '';
-      new QRCode(container, {
-        text: buildSyncPayload(),
-        width: 190,
-        height: 190,
-        colorDark: '#090d14',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.L
-      });
+      try {
+        new QRCode(container, {
+          text: buildSyncPayload(),
+          width: 190,
+          height: 190,
+          colorDark: '#090d14',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch (e) {
+        container.innerHTML = `<div class="p-3 text-[11px] text-amber-200 text-center leading-snug">This drive has too much text for one QR code. Use <b>Copy Sync Code</b> and paste it on the other phone, or shorten the post notes.</div>`;
+      }
     }
 
     function copySyncCode() {
@@ -3431,65 +3777,167 @@
       });
     }
 
-    function applySyncPayload(decodedText) {
-      const data = JSON.parse(decodedText);
-      if (data.s || data.w) {
-        clearDrivePlan(false);
-        if (data.c) {
-          const found = PA_WMUS.find(x => x.code === data.c);
-          if (found) { currentWMU = found; applyWMUHeader(); }
-        }
-        if (data.sp === 'bear' || data.sp === 'deer') {
-          driveSpecies = data.sp;
-          document.getElementById('select-drive-species').value = driveSpecies;
-        }
-        if (data.dw) {
-          driveWindow = data.dw;
-          document.getElementById('select-drive-window').value = driveWindow;
-        }
-        if (data.r) {
-          radioChannel = data.r;
-          document.getElementById('input-radio-channel').value = radioChannel;
-        }
-        updateSeasonLogic(true);
+    function isValidLatLng(lat, lng) {
+      return typeof lat === 'number' && typeof lng === 'number' && isFinite(lat) && isFinite(lng) &&
+        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && !(lat === 0 && lng === 0);
+    }
 
-        const skippedNames = [];
-        if (data.rp) setRallyPoint(parseFloat(data.rp[0]), parseFloat(data.rp[1]), 'Truck / Rally Point', true);
-        if (Array.isArray(data.s)) {
-          data.s.forEach(s => {
-            if (!addStander(parseFloat(s[1]), parseFloat(s[2]), s[0], true, { atStandAt: s[3] || null }, true)) {
-              skippedNames.push(s[0] || 'Stander');
-            }
-          });
+    function cleanText(v, max = 120) {
+      return (typeof v === 'string' ? v : '').slice(0, max);
+    }
+
+    // Parses and checks a sync code. Returns { ok, data, error }. Bad positions are dropped, never drawn as NaN.
+    function parseSyncPayload(text) {
+      let raw;
+      try {
+        raw = JSON.parse(text);
+      } catch (e) {
+        return { ok: false, error: 'That is not a Bear Drive sync code.' };
+      }
+      if (!raw || typeof raw !== 'object' || (!Array.isArray(raw.s) && !Array.isArray(raw.w))) {
+        return { ok: false, error: 'Code must contain Stander or Walker positions.' };
+      }
+      const isNew = raw.f === SYNC_FORMAT;
+      let dropped = 0;
+      const readCrew = (arr, isStander) => (Array.isArray(arr) ? arr : []).map(e => {
+        if (!Array.isArray(e)) { dropped++; return null; }
+        const lat = Number(e[1]);
+        const lng = Number(e[2]);
+        if (!isValidLatLng(lat, lng)) { dropped++; return null; }
+        const out = { lat, lng, atStandAt: cleanText(e[3], 20) || null };
+        if (isNew) {
+          out.title = cleanText(e[0], 60) || null;
+          out.hunter = cleanText(e[4], 60);
+          out.note = cleanText(e[5]);
+          if (isStander && typeof e[6] === 'number' && isFinite(e[6])) out.manualBearing = ((Math.round(e[6]) % 360) + 360) % 360;
+        } else {
+          // Older builds sent one name (hunter or title) and nothing else
+          out.title = cleanText(e[0], 60) || null;
         }
-        if (Array.isArray(data.w)) {
-          data.w.forEach(w => {
-            if (!addWalker(parseFloat(w[1]), parseFloat(w[2]), w[0], true, { atStandAt: w[3] || null }, true)) {
-              skippedNames.push(w[0] || 'Walker');
-            }
-          });
+        return out;
+      }).filter(Boolean);
+
+      const data = {
+        version: cleanText(raw.v, 40) || 'unknown build',
+        isNew,
+        wmu: cleanText(raw.c, 8),
+        species: raw.sp === 'bear' || raw.sp === 'deer' ? raw.sp : null,
+        window: cleanText(raw.dw, 40) || null,
+        radio: cleanText(raw.r, 40),
+        notes: isNew ? cleanText(raw.n, 500) : null,
+        wind: null,
+        rally: null,
+        standers: readCrew(raw.s, true),
+        walkers: readCrew(raw.w, false),
+        dropped
+      };
+      if (isNew && Array.isArray(raw.wd)) {
+        data.wind = {
+          windAngle: Number(raw.wd[0]),
+          windSource: raw.wd[1] === 'l' ? 'live' : (raw.wd[1] === 'm' ? 'manual' : null),
+          windSetAt: Number(raw.wd[2]),
+          windSpeed: raw.wd.length > 3 ? Number(raw.wd[3]) : null
+        };
+      }
+      if (Array.isArray(raw.rp)) {
+        const lat = Number(raw.rp[0]);
+        const lng = Number(raw.rp[1]);
+        if (isValidLatLng(lat, lng)) {
+          data.rally = { lat, lng, title: (isNew && cleanText(raw.rp[2], 60)) || 'Truck / Rally Point' };
+        } else {
+          dropped++;
+          data.dropped = dropped;
         }
-        crossfireUserEdited = true;
-        updateAllWalkerVectors();
-        saveState();
-        const pts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
-        if (pts.length > 0) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
-        showToast('Drive Synced!', `Loaded ${standers.length} Standers and ${walkers.length} Walkers (${data.v || 'compatible build'}).`);
-        closeQRModal();
-        notifySkippedOverCap(skippedNames, 'QR Sync');
+      }
+      if (data.standers.length === 0 && data.walkers.length === 0) {
+        return { ok: false, error: 'No usable Stander or Walker positions in that code.' };
+      }
+      return { ok: true, data };
+    }
+
+    // Asks before replacing this phone's drive, and warns when the two phones run different builds
+    function handleIncomingSyncCode(text, onCancelled) {
+      const parsed = parseSyncPayload(text);
+      if (!parsed.ok) {
+        showToast('Invalid Sync Code', parsed.error);
+        return false;
+      }
+      const data = parsed.data;
+      const versionMismatch = data.version !== BUILD_VERSION;
+      const hasCurrent = standers.length > 0 || walkers.length > 0;
+      if (!hasCurrent && !versionMismatch) {
+        applyValidatedSync(data);
         return true;
       }
-      return false;
+      const lines = [];
+      if (hasCurrent) {
+        lines.push(`This phone has ${standers.length} Stander(s) and ${walkers.length} Walker(s). Loading the shared drive (${data.standers.length} Standers, ${data.walkers.length} Walkers) replaces them.`);
+      }
+      if (versionMismatch) {
+        lines.push(`The code came from build ${data.version}, and this phone runs ${BUILD_VERSION}. Lanes can differ between builds, so update both phones to the same build before the drive.`);
+      }
+      openConfirmModal(
+        versionMismatch && !hasCurrent ? 'Different App Build' : 'Replace Current Drive?',
+        lines.join(' '),
+        hasCurrent ? 'Replace Drive' : 'Load Anyway',
+        () => applyValidatedSync(data)
+      );
+      if (typeof onCancelled === 'function') onCancelled();
+      return true;
+    }
+
+    function applyValidatedSync(data) {
+      clearDrivePlan(false);
+      if (data.wmu) {
+        const found = PA_WMUS.find(x => x.code === data.wmu);
+        if (found) { currentWMU = found; applyWMUHeader(); }
+      }
+      if (data.species) {
+        driveSpecies = data.species;
+        document.getElementById('select-drive-species').value = driveSpecies;
+      }
+      if (data.window) {
+        driveWindow = data.window;
+        document.getElementById('select-drive-window').value = driveWindow;
+      }
+      if (data.radio) {
+        radioChannel = data.radio;
+        document.getElementById('input-radio-channel').value = radioChannel;
+      }
+      if (data.notes !== null) {
+        driveNotes = data.notes || '';
+        document.getElementById('input-drive-notes').value = driveNotes;
+      }
+      const windApplied = data.wind ? applyWindRecord(data.wind, false) : false;
+      updateSeasonLogic(true);
+
+      const skippedNames = [];
+      if (data.rally) setRallyPoint(data.rally.lat, data.rally.lng, data.rally.title, true);
+      data.standers.forEach(s => {
+        if (!addStander(s.lat, s.lng, s.title, true, s, true)) skippedNames.push(s.hunter || s.title || 'Stander');
+      });
+      data.walkers.forEach(w => {
+        if (!addWalker(w.lat, w.lng, w.title, true, w, true)) skippedNames.push(w.hunter || w.title || 'Walker');
+      });
+      crossfireUserEdited = true;
+      updateAllWalkerVectors();
+      saveState();
+      const pts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
+      if (pts.length > 0) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
+      const notes = [];
+      if (data.dropped > 0) notes.push(`${data.dropped} bad position${data.dropped > 1 ? 's' : ''} skipped`);
+      if (!data.isNew) notes.push('older build: titles, notes, lanes and wind were not in the code');
+      else if (data.wind && !windApplied) notes.push('shared wind was over 12 hours old, so it was not used');
+      showToast('Drive Synced!', `Loaded ${standers.length} Standers and ${walkers.length} Walkers from ${data.version}.${notes.length ? ' ' + notes.join('; ') + '.' : ''}`);
+      closeQRModal();
+      notifySkippedOverCap(skippedNames, 'QR Sync');
+      scheduleDriveAreaCacheCheck();
     }
 
     function importSyncCodeText() {
       const val = (document.getElementById('paste-sync-code').value || '').trim();
       if (!val) return;
-      try {
-        if (!applySyncPayload(val)) showToast('Invalid Sync Code', 'Code must contain Stander or Walker positions.');
-      } catch (e) {
-        showToast('Invalid Sync Code', 'Could not parse JSON sync payload.');
-      }
+      handleIncomingSyncCode(val);
     }
 
     function startQRScanner() {
@@ -3508,7 +3956,15 @@
           }
         },
         (decodedText) => {
-          try { applySyncPayload(decodedText); } catch (e) { console.error('Invalid QR payload', e); }
+          if (syncDecodeBusy) return;
+          const parsed = parseSyncPayload(decodedText);
+          if (!parsed.ok) return; // keep scanning until a good code is in view
+          syncDecodeBusy = true;
+          // Stop the camera first so one code is read once, then ask before replacing anything
+          stopQRScannerSafe().finally(() => {
+            syncDecodeBusy = false;
+            handleIncomingSyncCode(decodedText);
+          });
         },
         () => {}
       ).then(() => {
@@ -3537,7 +3993,7 @@
       const speciesName = driveSpecies === 'deer' ? 'White-Tailed Deer Drive' : 'Black Bear Drive';
       const winLabel = document.getElementById('select-drive-window')?.selectedOptions?.[0]?.text || '';
       document.getElementById('print-season-line').innerText = `${speciesName} • ${winLabel} (58 Pa. Code § 141.42 — Crew ${standers.length + walkers.length}/${MAX_PA_PARTY})`;
-      document.getElementById('print-wind').innerText = `Wind: ${currentWindSpeed} mph ${getCompassSector(currentWindAngle)}`;
+      document.getElementById('print-wind').innerText = windIsSet() ? `Wind: ${windLabel()}${windSource === 'manual' ? ' (set by hand)' : ''}` : 'Wind: not set';
       document.getElementById('print-radio-line').innerText = radioChannel ? `Camp Radio (Positions & Safety Only): ${radioChannel}` : '';
       updateShootingHours();
 
@@ -3563,9 +4019,10 @@
       sList.innerHTML = standers.length > 0
         ? standers.map(s => {
             const name = s.hunter ? `${s.title} (${s.hunter})` : s.title;
-            const brg = Math.round(getStanderBearing(s));
+            const rawBrg = getStanderBearing(s);
+            const brg = rawBrg === null ? null : Math.round(rawBrg);
             const status = s.atStandAt ? ` [AT STAND ${s.atStandAt}]` : '';
-            return `<li>• ${escapeHTML(name)}: ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} [Lane ${brg}° ${getCompassSector(brg)}]${escapeHTML(status)}${s.note ? ' — ' + escapeHTML(s.note) : ''}</li>`;
+            return `<li>• ${escapeHTML(name)}: ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} [Lane ${brg === null ? 'not set' : `${brg}° ${getCompassSector(brg)}`}]${escapeHTML(status)}${s.note ? ' — ' + escapeHTML(s.note) : ''}</li>`;
           }).join('')
         : '<li>None Assigned</li>';
 
