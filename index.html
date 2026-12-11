@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — DriveGrid Tactical Planner (v2.2-pa-field)</title>
+  <title>Bear Drive — DriveGrid Tactical Planner (v2.2.1-pa-field)</title>
 
   <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
   <link rel="stylesheet" href="./vendor/tailwind.min.css">
@@ -253,7 +253,7 @@
       <div class="header-location-info min-w-0">
         <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
-          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2-pa-field</span>
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2.1-pa-field</span>
           <button id="btn-wmu-selector" onclick="openWMUModal()" class="bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location">
             <span id="header-wmu-badge">WMU 2F</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
@@ -351,7 +351,7 @@
         <button onclick="cancelPlacementMode()" aria-label="Cancel placement" class="ml-1 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <!-- Drive Telemetry Pill (Push Distance, Est. Time & Ground Score) -->
+      <!-- Drive Telemetry Pill (Push Distance & Est. Time; ground is not scored) -->
       <div id="drive-metrics-pill" class="absolute top-3 left-3 z-[900] hidden bg-slate-900/90 border border-slate-700/90 text-slate-200 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur-md text-[11px] flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5">
           <i class="fa-solid fa-route text-orange-400"></i>
@@ -363,9 +363,9 @@
           <span id="metric-duration" class="font-mono font-bold text-amber-300">~-- min</span>
         </div>
         <span class="text-slate-600">|</span>
-        <div class="flex items-center gap-1" title="PA Sproul Collar & Escape Cover Score for selected season window">
+        <div class="flex items-center gap-1" title="No ground score: the app has no real terrain data to score this ground">
           <i class="fa-solid fa-tree text-emerald-400"></i>
-          <span id="metric-ground-score" class="font-mono font-bold text-emerald-300">Score --</span>
+          <span id="metric-ground-score" class="font-mono font-bold text-slate-400">Ground: not scored</span>
         </div>
       </div>
     </div>
@@ -379,7 +379,7 @@
         </div>
         <button onclick="closeToast()" aria-label="Dismiss notification" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Standers snapped to downwind escape-corridor crossings; Walkers placed upwind.</p>
+      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Standers placed downwind; Walkers placed upwind.</p>
     </div>
 
     <!-- Map Floating Action Buttons (Left Stack) -->
@@ -387,7 +387,7 @@
       <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode">
         <i class="fa-solid fa-moon text-base"></i>
       </button>
-      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle NLCD Laurel/Swamp Cover & LiDAR Escape Corridors">
+      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle hand-drawn terrain sketch (unverified, camp area only)">
         <i class="fa-solid fa-layer-group text-base"></i>
       </button>
       <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
@@ -453,7 +453,7 @@
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-sliders text-amber-400"></i> Camp &amp; PA Bear Logic
-            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2-pa-field</span>
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2.1-pa-field</span>
           </h3>
           <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • Offline Maps • WMU 2F Research</p>
         </div>
@@ -501,11 +501,11 @@
           <!-- Map Layer & Back-Door Stander Toggles -->
           <div class="space-y-1.5 pt-1 border-t border-slate-800/80 text-xs">
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="text-[11px] text-slate-300">NLCD Laurel / Rhododendron / Swamp Shading</span>
+              <span class="text-[11px] text-slate-300">Cover Sketch (hand-drawn, unverified)</span>
               <input id="chk-cover-shading" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-emerald-500 w-4 h-4">
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="text-[11px] text-slate-300">LiDAR Escape Corridors &amp; Crossing Snaps</span>
+              <span class="text-[11px] text-slate-300">Corridor Sketch &amp; Crossings (unverified)</span>
               <input id="chk-escape-corridors" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-cyan-500 w-4 h-4">
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer" title="Optional planning hint from hound-chase swamp backtrack data (off by default)">
@@ -801,7 +801,7 @@
   <div id="print-sheet" class="p-8 font-sans">
     <div class="border-b-2 border-black pb-4 mb-4 flex justify-between items-end">
       <div>
-        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2-pa-field)</span></h1>
+        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2.1-pa-field)</span></h1>
         <p id="print-wmu-line" class="text-sm text-gray-700">PA WMU 2F — East Hickory Creek Drive Plan</p>
         <p id="print-season-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
         <p id="print-radio-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
@@ -840,7 +840,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const BUILD_VERSION = 'v2.2-pa-field';
+    const BUILD_VERSION = 'v2.2.1-pa-field';
     const MAX_PA_PARTY = 25;
     const FULL_RIFLE_CHECK_YARDS = 2000;
 
@@ -930,7 +930,10 @@
     // Walk-to-Stand HUD, Live Compass & Screen Wake Lock
     let activeHUDTarget = null;
     let activeHUDType = null;
-    let deviceCompassHeading = null;
+    let deviceCompassHeading = null; // true-north heading, only from a real compass source
+    let deviceCompassHeadingAt = 0;   // time of the last good reading
+    let deviceCompassNote = '';
+    const MAGNETIC_DECLINATION_DEG = -9.5; // NW Pennsylvania: about 9.5° W (magnetic north is west of true north)
     let compassListening = false;
     let hudWakeLock = null;
     let toastTimer = null;
@@ -1044,8 +1047,8 @@
         'Esri Satellite': esriSat
       };
       const overlayMaps = {
-        'NLCD Laurel / Swamp Cover': coverLayerGroup,
-        'LiDAR Escape Corridors': corridorLayerGroup
+        'Cover Sketch (unverified)': coverLayerGroup,
+        'Corridor Sketch (unverified)': corridorLayerGroup
       };
       L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
 
@@ -1077,100 +1080,14 @@
       renderBearTerrainOverlays();
     }
 
+    // Only the hand-drawn camp sketch exists. It is NOT LiDAR or NLCD data and carries no scores.
+    // Anywhere else there is no terrain data, so nothing is drawn (no generated stand-in shapes).
     function getFeaturesForCurrentArea() {
       if (campGeoJSONData && currentWMU && currentWMU.code === '2F' &&
           Math.abs(currentWMU.lat - 41.586) < 0.08 && Math.abs(currentWMU.lng - (-79.355)) < 0.08) {
         return campGeoJSONData.features;
       }
-      // Procedural offline terrain cover & drainage escape corridors centered on selected WMU
-      const cLat = currentWMU ? currentWMU.lat : 41.586;
-      const cLng = currentWMU ? currentWMU.lng : -79.355;
-      return [
-        {
-          type: 'Feature',
-          properties: {
-            layer: 'cover',
-            name: `${currentWMU?.code || 'PA'} Lower Laurel & Swamp Thicket`,
-            coverType: 'Mountain Laurel / Woody Wetland (NLCD 52/90)',
-            rifleWeekScore: 90
-          },
-          geometry: {
-            type: 'Polygon',
-            coordinates: [[
-              [cLng - 0.008, cLat + 0.003],
-              [cLng - 0.002, cLat + 0.0045],
-              [cLng + 0.001, cLat + 0.001],
-              [cLng - 0.004, cLat - 0.0015],
-              [cLng - 0.008, cLat + 0.003]
-            ]]
-          }
-        },
-        {
-          type: 'Feature',
-          properties: {
-            layer: 'cover',
-            name: `${currentWMU?.code || 'PA'} Interior Oak & Rhododendron Bench`,
-            coverType: 'Hemlock / Oak Bench (NLCD 42/43)',
-            rifleWeekScore: 87
-          },
-          geometry: {
-            type: 'Polygon',
-            coordinates: [[
-              [cLng + 0.002, cLat + 0.0035],
-              [cLng + 0.0085, cLat + 0.0045],
-              [cLng + 0.009, cLat + 0.0005],
-              [cLng + 0.003, cLat - 0.001],
-              [cLng + 0.002, cLat + 0.0035]
-            ]]
-          }
-        },
-        {
-          type: 'Feature',
-          properties: {
-            layer: 'corridor',
-            corridorType: 'Drainage & Low Saddle Escape Vector',
-            name: `${currentWMU?.code || 'PA'} Drainage-to-Bench Funnel`,
-            evidence: 'Moderate (Drainage & contour bench least-cost corridor)',
-            rifleWeekScore: 91,
-            crossings: [
-              { name: 'Swamp Pinch Crossing', lat: cLat + 0.0008, lng: cLng - 0.0012 },
-              { name: 'Lower Bench Crossing', lat: cLat + 0.0020, lng: cLng + 0.0038 },
-              { name: 'South Saddle Crossing', lat: cLat - 0.0022, lng: cLng + 0.0005 }
-            ]
-          },
-          geometry: {
-            type: 'LineString',
-            coordinates: [
-              [cLng - 0.007, cLat + 0.0018],
-              [cLng - 0.0012, cLat + 0.0008],
-              [cLng + 0.0038, cLat + 0.0020],
-              [cLng + 0.0082, cLat + 0.0032]
-            ]
-          }
-        },
-        {
-          type: 'Feature',
-          properties: {
-            layer: 'corridor',
-            corridorType: 'Swamp Circle-Back Vector',
-            name: `${currentWMU?.code || 'PA'} Back-Door Swamp Loop`,
-            evidence: 'Weak-Moderate (Optional back-door circle-back crossing)',
-            rifleWeekScore: 81,
-            isBackDoor: true,
-            crossings: [
-              { name: 'Back-Door Swamp Crossing', lat: cLat + 0.0038, lng: cLng - 0.0055 }
-            ]
-          },
-          geometry: {
-            type: 'LineString',
-            coordinates: [
-              [cLng - 0.003, cLat + 0.0012],
-              [cLng - 0.0055, cLat + 0.0038],
-              [cLng - 0.0085, cLat + 0.0048]
-            ]
-          }
-        }
-      ];
+      return [];
     }
 
     function renderBearTerrainOverlays() {
@@ -1180,13 +1097,10 @@
       activeEscapeCrossings = [];
 
       const features = getFeaturesForCurrentArea();
-      const isRifleWeek = driveWindow !== 'oct_archery_muzz';
-
       features.forEach(feat => {
         const props = feat.properties || {};
         if (props.layer === 'cover' && feat.geometry?.type === 'Polygon') {
           const latLngs = feat.geometry.coordinates[0].map(([lng, lat]) => [lat, lng]);
-          const score = isRifleWeek ? props.rifleWeekScore : Math.max(72, (props.rifleWeekScore || 85) - 9);
           const poly = L.polygon(latLngs, {
             color: '#10b981',
             weight: 1.5,
@@ -1198,7 +1112,7 @@
             <div class="p-1 text-slate-100 min-w-[190px]">
               <div class="text-xs font-bold text-emerald-400">${escapeHTML(props.name)}</div>
               <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.coverType || '')}</div>
-              <div class="text-[10px] font-mono text-amber-300 mt-1">Ground Score: ${score}/100 (${isRifleWeek ? 'Rifle Week — interior lower cover weighted up' : 'Oct Pre-Rifle'})</div>
+              <div class="text-[10px] text-amber-300 mt-1">Hand-drawn reference sketch (unverified). Not mapped from LiDAR or NLCD; no score. Check it on the ground.</div>
             </div>
           `);
           coverLayerGroup.addLayer(poly);
@@ -1214,13 +1128,14 @@
           line.bindPopup(`
             <div class="p-1 text-slate-100 min-w-[195px]">
               <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(props.name)}</div>
-              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.corridorType || '')} • ${escapeHTML(props.evidence || '')}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.corridorType || '')}</div>
+              <div class="text-[10px] text-amber-300 mt-1">Hand-drawn reference sketch (unverified). Not mapped from LiDAR.</div>
             </div>
           `);
           corridorLayerGroup.addLayer(line);
 
           (props.crossings || []).forEach(cr => {
-            activeEscapeCrossings.push({ ...cr, isBackDoor, score: props.rifleWeekScore || 88 });
+            activeEscapeCrossings.push({ ...cr, isBackDoor });
             const crMarker = L.circleMarker([cr.lat, cr.lng], {
               radius: 5,
               color: isBackDoor ? '#e879f9' : '#22d3ee',
@@ -1231,7 +1146,7 @@
             crMarker.bindPopup(`
               <div class="p-1 text-slate-100 min-w-[180px]">
                 <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(cr.name)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${isBackDoor ? 'Optional Back-Door Swamp Crossing' : 'LiDAR Corridor Stander Crossing'}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${isBackDoor ? 'Optional Back-Door Crossing (sketch, unverified)' : 'Sketched Crossing (unverified)'}</div>
                 <button onclick="addStander(${cr.lat}, ${cr.lng}, '${escapeAttr(cr.name)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
                   Snap Stander to Crossing
                 </button>
@@ -1255,10 +1170,13 @@
         map.removeLayer(corridorLayerGroup);
       }
       syncCheckboxesFromMap();
+      const hasSketch = getFeaturesForCurrentArea().length > 0;
       showToast(
-        turnOn ? 'Cover & Escape Corridors ON' : 'Cover & Escape Corridors Hidden',
+        turnOn ? 'Terrain Sketch ON' : 'Terrain Sketch Hidden',
         turnOn
-          ? 'Showing NLCD laurel/swamp bedding cover and LiDAR drainage/bench crossings.'
+          ? (hasSketch
+              ? 'Showing the hand-drawn camp sketch (unverified, not LiDAR or NLCD data).'
+              : 'No terrain sketch exists for this area, so nothing is drawn.')
           : 'Hid terrain overlays for a clean base map view.'
       );
     }
@@ -2262,7 +2180,18 @@
       }).addTo(map);
     }
 
+    // Direction a walker is pushing (toward the stander line, or downwind when no standers yet)
+    function getWalkerPushBearing(walker) {
+      if (standers.length > 0) {
+        const primaryStanders = standers.filter(s => !/back-door/i.test(s.title));
+        const sCentroid = getCentroid(primaryStanders.length > 0 ? primaryStanders : standers);
+        return calculateBearing(walker.lat, walker.lng, sCentroid.lat, sCentroid.lng);
+      }
+      return (currentWindAngle + 180) % 360;
+    }
+
     // Full-Range Rifle Crossfire Engine (2,000 yds, lists EVERY overlap, gated on initial open until Start Drive or edit)
+    // Checks every hunter as a shooter: standers along their safety sector, walkers along their push direction.
     function checkCrossfireSafety() {
       const hazards = [];
 
@@ -2288,6 +2217,25 @@
           }
         }
         updateStanderSafetySector(s, s.hasCrossfire);
+      });
+
+      walkers.forEach(w => {
+        w.hasCrossfire = false;
+        const pushBrg = getWalkerPushBearing(w);
+        const targets = [
+          ...standers.map(o => ({ label: o.hunter || o.title, lat: o.lat, lng: o.lng })),
+          ...walkers.filter(other => other.id !== w.id).map(o => ({ label: o.hunter || o.title, lat: o.lat, lng: o.lng }))
+        ];
+        for (const t of targets) {
+          const distYds = haversineDistanceYards(w.lat, w.lng, t.lat, t.lng);
+          if (distYds > 5 && distYds <= FULL_RIFLE_CHECK_YARDS) {
+            const diff = angleDiffDeg(pushBrg, calculateBearing(w.lat, w.lng, t.lat, t.lng));
+            if (diff <= 24) {
+              w.hasCrossfire = true;
+              hazards.push(`Walker ${w.hunter || w.title} → ${t.label} ahead (${Math.round(distYds)} yds): no shots forward`);
+            }
+          }
+        }
       });
 
       const banner = document.getElementById('crossfire-banner');
@@ -2362,12 +2310,12 @@
       if (hazards.length > 0) {
         parts.push(`<div class="text-red-300 font-semibold">⚠️ ${hazards.length} Rifle-Range Lane Overlap${hazards.length > 1 ? 's' : ''}: ${escapeHTML(hazards.join(' • '))}</div>`);
       } else {
-        parts.push(`<div class="text-emerald-400 font-semibold">✓ 0 Crossfire Lane Overlaps (checked to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds)</div>`);
+        parts.push(`<div class="text-emerald-400 font-semibold">✓ No lane overlaps found for ${standers.length} stander${standers.length === 1 ? '' : 's'} and ${walkers.length} walker${walkers.length === 1 ? '' : 's'} (checked to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds)</div>`);
       }
       if (windFlagged.length > 0) {
         parts.push(`<div class="text-amber-300 mt-1">💨 Upwind Scent Warning: ${escapeHTML(windFlagged.join(', '))}</div>`);
       }
-      parts.push(`<div class="text-[10px] text-slate-400 mt-1">Note: 2D bearing check only — cannot verify terrain ridges or safe earth backstops.</div>`);
+      parts.push(`<div class="text-[10px] text-slate-400 mt-1">Checked: standers along their sector (±24°) and walkers along their push direction (±24°), to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds. Wedges on the map are drawn 125 m long for clarity. Walkers' side shots are not checked. 2D bearing check only; it cannot see ridges or safe earth backstops.</div>`);
       summaryEl.innerHTML = parts.join('');
       renderDrawerRoster();
     }
@@ -2461,20 +2409,6 @@
       updateDriveMetrics();
     }
 
-    function computeDriveGroundScore() {
-      // PA Bear Rule #3: Score lower/gentler interior oak/laurel/swamp higher during rifle week, penalize upwind scent flags
-      let score = driveWindow === 'opening_sat_am' ? 92 : (driveWindow === 'rifle_midday' ? 85 : (driveWindow === 'rifle_late' ? 79 : 84));
-      if (standers.length > 0 && activeEscapeCrossings.length > 0) {
-        const snappedCount = standers.filter(s =>
-          activeEscapeCrossings.some(cr => haversineDistanceYards(s.lat, s.lng, cr.lat, cr.lng) <= 140)
-        ).length;
-        score += Math.min(6, snappedCount * 2);
-      }
-      const windFlags = standers.filter(s => s.hasWindFlag).length;
-      score -= windFlags * 7;
-      return Math.max(40, Math.min(99, score));
-    }
-
     function updateDriveMetrics() {
       const pill = document.getElementById('drive-metrics-pill');
       if (standers.length === 0 || walkers.length === 0) {
@@ -2488,11 +2422,10 @@
       // Slower push pace (0.95 mph) at midday for tight-bedded fall bears; 1.3 mph standard big-woods push
       const paceMph = driveWindow === 'rifle_midday' ? 0.95 : 1.3;
       const estMins = Math.max(5, Math.round((miles / paceMph) * 60));
-      const gScore = computeDriveGroundScore();
 
       document.getElementById('metric-distance').innerText = `${yds.toLocaleString()} yds (${miles.toFixed(2)} mi)`;
       document.getElementById('metric-duration').innerText = `~${estMins} min${driveWindow === 'rifle_midday' ? ' (slow midday)' : ''}`;
-      document.getElementById('metric-ground-score').innerText = `Ground ${gScore}/100`;
+      document.getElementById('metric-ground-score').innerText = 'Ground: not scored';
       pill.classList.remove('hidden');
     }
 
@@ -2594,115 +2527,88 @@
     }
 
     // ==================== 1-TAP SCAN TOPO ENGINE ====================
+    // Marks only what real elevation data shows (low spots and high ground versus the area average).
+    // Offline there is no elevation data, so nothing is marked. It does not judge cover, benches or saddles.
     async function scanTopoEngine() {
       clearTopoPins();
       const center = map.getCenter();
-      showToast('Scanning Appalachian Terrain...', 'Evaluating benches, low saddles & creek drainage funnels for rifle-week holding cover.');
+
+      if (navigator.onLine === false) {
+        showToast('Topo Scan Needs Signal', 'No elevation data offline, so nothing was marked. Use the topo base map contours instead.');
+        return;
+      }
+      showToast('Scanning Elevation...', 'Reading elevation for a grid around the map center.');
 
       const gridPoints = [];
       const step = 0.003;
       for (let i = -2; i <= 2; i++) {
         for (let j = -2; j <= 2; j++) {
-          gridPoints.push({
-            lat: center.lat + (i * step),
-            lng: center.lng + (j * step),
-            i, j,
-            ele: null
-          });
+          gridPoints.push({ lat: center.lat + (i * step), lng: center.lng + (j * step), ele: null });
         }
       }
 
       let usedRealDEM = false;
-      if (navigator.onLine !== false) {
-        try {
-          const lats = gridPoints.map(p => p.lat.toFixed(5)).join(',');
-          const lngs = gridPoints.map(p => p.lng.toFixed(5)).join(',');
-          const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
-          const data = await res.json();
-          if (data && Array.isArray(data.elevation) && data.elevation.length === gridPoints.length) {
-            gridPoints.forEach((p, idx) => { p.ele = Math.round(data.elevation[idx] * 3.28084); });
-            usedRealDEM = true;
-          }
-        } catch (e) {
-          // Offline topo contour model below
+      try {
+        const lats = gridPoints.map(p => p.lat.toFixed(5)).join(',');
+        const lngs = gridPoints.map(p => p.lng.toFixed(5)).join(',');
+        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.elevation) && data.elevation.length === gridPoints.length &&
+            data.elevation.every(v => typeof v === 'number' && !isNaN(v))) {
+          gridPoints.forEach((p, idx) => { p.ele = Math.round(data.elevation[idx] * 3.28084); });
+          usedRealDEM = true;
         }
+      } catch (e) {
+        // handled below
       }
 
-      const avgEle = usedRealDEM
-        ? gridPoints.reduce((acc, p) => acc + p.ele, 0) / gridPoints.length
-        : null;
+      if (!usedRealDEM) {
+        showToast('Topo Scan Unavailable', 'Could not get elevation data, so nothing was marked.');
+        return;
+      }
 
-      gridPoints.forEach((pt, index) => {
-        let type = null;
-        let color = '#06b6d4';
-        let iconSymbol = 'fa-mountain';
-        let rifleNote = '';
+      const avgEle = gridPoints.reduce((acc, p) => acc + p.ele, 0) / gridPoints.length;
 
-        if (usedRealDEM) {
-          const diff = pt.ele - avgEle;
-          if (diff <= -45 && index % 2 === 0) {
-            type = 'Drainage Funnel';
-            color = '#3b82f6';
-            iconSymbol = 'fa-water';
-            rifleNote = 'High rifle-week escape priority (low drainage corridor)';
-          } else if (diff < 15 && diff > -45 && index % 3 === 0) {
-            type = 'Lower Oak Bench';
-            color = '#10b981';
-            iconSymbol = 'fa-layer-group';
-            rifleNote = 'Prime PA sow rifle-week holding ground (Sproul study)';
-          } else if (Math.abs(diff) < 32 && index % 4 === 0) {
-            type = 'Low Saddle Crossing';
-            color = '#a855f7';
-            iconSymbol = 'fa-archway';
-            rifleNote = 'Natural low-energy crossing between thickets';
-          } else if (diff >= 65 && index % 4 === 0) {
-            type = 'High Ridge';
-            color = '#f59e0b';
-            iconSymbol = 'fa-mountain';
-            rifleNote = 'Lower priority in rifle week (sows drop to gentler lower benches)';
-          }
-        } else {
-          if (index % 7 === 0) {
-            type = 'Low Saddle Crossing'; color = '#a855f7'; iconSymbol = 'fa-archway';
-            rifleNote = 'Offline contour saddle estimate';
-          } else if (index % 5 === 0) {
-            type = 'Drainage Funnel'; color = '#3b82f6'; iconSymbol = 'fa-water';
-            rifleNote = 'Offline drainage corridor estimate';
-          } else if (index % 4 === 0) {
-            type = 'Lower Oak Bench'; color = '#10b981'; iconSymbol = 'fa-layer-group';
-            rifleNote = 'Offline lower bench estimate';
-          }
+      gridPoints.forEach(pt => {
+        const diff = Math.round(pt.ele - avgEle);
+        let type = null, color = '#06b6d4', iconSymbol = 'fa-mountain', note = '';
+        if (diff <= -45) {
+          type = 'Low Ground'; color = '#3b82f6'; iconSymbol = 'fa-water';
+          note = `${Math.abs(diff)} ft below the scan average. May be a drainage; check the contours.`;
+        } else if (diff >= 65) {
+          type = 'High Ground'; color = '#f59e0b'; iconSymbol = 'fa-mountain';
+          note = `${diff} ft above the scan average.`;
         }
+        if (!type) return;
 
-        if (type) {
-          const pinIcon = L.divIcon({
-            className: 'custom-topo-pin',
-            html: `
-              <div class="w-7 h-7 rounded-lg bg-slate-900 border-2 shadow-md flex items-center justify-center text-xs" style="border-color: ${color}; color: ${color};">
-                <i class="fa-solid ${iconSymbol}"></i>
-              </div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14]
-          });
+        const pinIcon = L.divIcon({
+          className: 'custom-topo-pin',
+          html: `
+            <div class="w-7 h-7 rounded-lg bg-slate-900 border-2 shadow-md flex items-center justify-center text-xs" style="border-color: ${color}; color: ${color};">
+              <i class="fa-solid ${iconSymbol}"></i>
+            </div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
 
-          const pinMarker = L.marker([pt.lat, pt.lng], { icon: pinIcon }).addTo(map);
-          pinMarker.topoMeta = { type, ele: pt.ele, lat: pt.lat, lng: pt.lng };
-          const eleLine = usedRealDEM ? `Elevation: ${pt.ele.toLocaleString()} ft (DEM)` : 'Elevation: -- (offline model)';
-          pinMarker.bindPopup(`
-            <div class="p-1 text-slate-100 min-w-[175px]">
-              <div class="font-bold text-xs mb-0.5" style="color: ${color};">${type}</div>
-              <div class="text-[11px] font-mono text-slate-300">${eleLine}</div>
-              <div class="text-[10px] text-slate-400 mt-1 leading-snug">${rifleNote}</div>
-              <button onclick="addStander(${pt.lat}, ${pt.lng}, '${type} Post')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
-                Assign Stander Here
-              </button>
-            </div>
-          `, { minWidth: 190 });
-          topoPins.push(pinMarker);
-        }
+        const pinMarker = L.marker([pt.lat, pt.lng], { icon: pinIcon }).addTo(map);
+        pinMarker.topoMeta = { type, ele: pt.ele, lat: pt.lat, lng: pt.lng };
+        pinMarker.bindPopup(`
+          <div class="p-1 text-slate-100 min-w-[175px]">
+            <div class="font-bold text-xs mb-0.5" style="color: ${color};">${type}</div>
+            <div class="text-[11px] font-mono text-slate-300">Elevation: ${pt.ele.toLocaleString()} ft</div>
+            <div class="text-[10px] text-slate-400 mt-1 leading-snug">${note} Elevation only; says nothing about cover.</div>
+            <button onclick="addStander(${pt.lat}, ${pt.lng}, '${type} Post')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
+              Assign Stander Here
+            </button>
+          </div>
+        `, { minWidth: 190 });
+        topoPins.push(pinMarker);
       });
 
-      showToast('Topo Scan Complete', `Mapped ${topoPins.length} features (${usedRealDEM ? 'live DEM' : 'offline mode — no fake elevations'}).`);
+      showToast('Topo Scan Complete', topoPins.length > 0
+        ? `Marked ${topoPins.length} low or high spot${topoPins.length > 1 ? 's' : ''} from elevation data. Cover is not judged.`
+        : 'No spots stood out from the area average.');
     }
 
     function clearTopoPins() {
@@ -2755,7 +2661,7 @@
       );
     }
 
-    // Snaps Standers to downwind LiDAR escape-corridor crossings when nearby + optional Back-Door Stander (Rule #5 & #8)
+    // Snaps Standers to downwind sketched (unverified) corridor crossings when nearby + optional Back-Door Stander (Rule #5 & #8)
     function generateHuntDrive() {
       clearDrivePlan(false); // Preserves Truck / Rally Point intentionally
       crossfireUserEdited = true;
@@ -2809,7 +2715,7 @@
           lat = nearbyCrossings[bestIdx].lat;
           lng = nearbyCrossings[bestIdx].lng;
           title = `S${i + 1} — ${nearbyCrossings[bestIdx].name}`;
-          note = 'Snapped to LiDAR escape-corridor crossing';
+          note = 'Snapped to sketched crossing (unverified)';
           snappedCount++;
         }
         addStander(lat, lng, title, true, { note }, true);
@@ -3247,7 +3153,7 @@
           if (state === 'granted') {
             document.getElementById('btn-enable-compass').classList.add('hidden');
             attachCompassEvents();
-            showToast('Live Compass Active', 'HUD arrow now rotates with the direction your phone faces.');
+            showToast('Compass Enabled', 'HUD arrow turns with your phone once a reliable compass reading comes in; until then it stays North-Up.');
           } else {
             showToast('Compass Permission Denied', 'HUD arrow remains North-Up.');
           }
@@ -3257,27 +3163,49 @@
       }
     }
 
+    // Uses only real compass headings: Android's deviceorientationabsolute, or iOS webkitCompassHeading
+    // (magnetic, corrected to true north). Relative orientation (plain alpha) is never used, so the
+    // arrow falls back to North-Up instead of pointing the wrong way.
+    function getScreenAngle() {
+      const a = (screen.orientation && typeof screen.orientation.angle === 'number')
+        ? screen.orientation.angle
+        : (typeof window.orientation === 'number' ? window.orientation : 0);
+      return ((a % 360) + 360) % 360;
+    }
+
     function attachCompassEvents() {
       if (compassListening) return;
       compassListening = true;
-      const handler = (ev) => {
-        let heading = null;
-        if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
-          heading = ev.webkitCompassHeading; // iOS degrees clockwise from magnetic north
-        } else if (ev.absolute === true && typeof ev.alpha === 'number') {
-          heading = (360 - ev.alpha) % 360;
-        } else if (typeof ev.alpha === 'number') {
-          heading = (360 - ev.alpha) % 360;
+      const accept = (heading) => {
+        deviceCompassHeading = ((heading + getScreenAngle()) % 360 + 360) % 360;
+        deviceCompassHeadingAt = Date.now();
+        deviceCompassNote = '';
+        if (activeHUDTarget) updateHUDDisplay();
+      };
+      const absHandler = (ev) => {
+        if (ev.absolute === true && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
+          accept((360 - ev.alpha) % 360);
         }
-        if (heading !== null) {
-          deviceCompassHeading = heading;
-          if (activeHUDTarget) updateHUDDisplay();
+      };
+      const iosHandler = (ev) => {
+        if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
+          const acc = ev.webkitCompassAccuracy;
+          if (typeof acc === 'number' && (acc < 0 || acc > 30)) {
+            deviceCompassNote = 'calibrate';
+            return; // unreliable reading, don't use it
+          }
+          accept(ev.webkitCompassHeading + MAGNETIC_DECLINATION_DEG);
+        } else if (ev.absolute === true && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
+          accept((360 - ev.alpha) % 360);
         }
       };
       if ('ondeviceorientationabsolute' in window) {
-        window.addEventListener('deviceorientationabsolute', handler, true);
+        window.addEventListener('deviceorientationabsolute', absHandler, true);
+      } else {
+        window.addEventListener('deviceorientation', iosHandler, true);
       }
-      window.addEventListener('deviceorientation', handler, true);
+      // Re-check every 2 s so a compass that stops reporting drops back to North-Up
+      setInterval(() => { if (activeHUDTarget) updateHUDDisplay(); }, 2000);
     }
 
     async function acquireHUDWakeLock() {
@@ -3350,7 +3278,8 @@
       const bearing = Math.round(calculateBearing(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng));
 
       // Rotate relative to live phone compass heading when available, otherwise North-Up
-      const hasCompass = typeof deviceCompassHeading === 'number' && !isNaN(deviceCompassHeading);
+      const hasCompass = typeof deviceCompassHeading === 'number' && !isNaN(deviceCompassHeading) &&
+        (Date.now() - deviceCompassHeadingAt) < 3000;
       const arrowRotation = hasCompass ? (bearing - deviceCompassHeading + 360) % 360 : bearing;
       const roseRotation = hasCompass ? (-deviceCompassHeading) : 0;
 
@@ -3362,8 +3291,10 @@
       const compassPill = document.getElementById('hud-compass-pill');
       if (compassPill) {
         compassPill.innerText = hasCompass
-          ? `Compass Live (${Math.round(deviceCompassHeading)}°)`
-          : 'North-Up (No Compass)';
+          ? `Compass Live (${Math.round(deviceCompassHeading)}° true)`
+          : (deviceCompassNote === 'calibrate'
+              ? 'North-Up (compass needs calibrating)'
+              : 'North-Up (no reliable compass)');
       }
 
       const statusEl = document.getElementById('hud-proximity-status');
