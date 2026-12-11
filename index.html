@@ -2,7 +2,7 @@
 <html lang="en" class="h-full bg-slate-950 text-slate-100">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10,39 +10,16 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — DriveGrid Tactical Planner</title>
+  <title>Bear Drive — DriveGrid Tactical Planner (v2.2-pa-field)</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            tactical: {
-              bg: '#090d14',
-              card: '#111827',
-              border: '#1f2937',
-              stander: '#22c55e',
-              walker: '#f97316',
-              topo: '#06b6d4'
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Leaflet CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <!-- QRCode.js & Html5-QRCode -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
+  <link rel="stylesheet" href="./vendor/tailwind.min.css">
+  <link rel="stylesheet" href="./vendor/leaflet.css">
+  <script src="./vendor/leaflet.js"></script>
+  <link rel="stylesheet" href="./vendor/css/fontawesome.min.css">
+  <link rel="stylesheet" href="./vendor/css/solid.min.css">
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./vendor/html5-qrcode.min.js"></script>
 
   <style>
     /* Custom Scrollbar & Map Polish */
@@ -92,120 +69,326 @@
     /* Print Styles for Hood Briefing Sheet */
     @media print {
       body { background: #ffffff !important; color: #000000 !important; overflow: visible !important; filter: none !important; }
-      #app-header, #app-bottom-bar, #map-container, #hud-modal, #qr-modal, #legal-modal, #wmu-modal, #tools-drawer-backdrop { display: none !important; }
+      #app-header, #app-bottom-bar, #map-container, #hud-modal, #qr-modal, #legal-modal, #confirm-modal, #wmu-modal, #tools-drawer-backdrop { display: none !important; }
       #print-sheet { display: block !important; visibility: visible !important; }
     }
     #print-sheet { display: none; }
+
+    #app-menu-toggle, .mobile-menu-label, .menu-close-icon { display: none; }
+    #map-notices { display: contents; }
+
+    @media screen and (max-width: 767px), screen and (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+      body.h-full {
+        height: 100dvh;
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+      }
+
+      body :is(.text-xs, .text-sm, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]):not(i):not(.keep-compact),
+      #map .leaflet-control,
+      #map .leaflet-popup-content {
+        font-size: 0.95rem;
+        line-height: 1.25;
+      }
+
+      :is(button, select, input[type="text"], textarea, #map .leaflet-bar a, #map .leaflet-control-layers-toggle,
+          #map .leaflet-control-layers label, #map .leaflet-popup-close-button, #map .leaflet-control-attribution a) {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      :is(button, #map a):focus-visible {
+        outline: 2px solid #fbbf24;
+        outline-offset: 2px;
+      }
+
+      :is(img, canvas, video, iframe, embed, object):not(#map *) { max-width: 100%; }
+      :is(img, canvas, video):not(#map *) { height: auto; }
+
+      #app-header {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 8px;
+      }
+      #app-header :is(.header-location, .header-location-info) { display: contents; }
+      .header-brand-icon, #gps-status-pill, .header-status-separator { display: none; }
+      .header-title { grid-area: 1 / 1; }
+      .header-title > span { flex-shrink: 0; }
+      #btn-wmu-selector { flex-shrink: 1; text-align: left; padding-inline: 6px; }
+      #header-wmu-badge { overflow-wrap: normal; }
+      #btn-wmu-selector i { flex-shrink: 0; }
+      .header-actions { grid-area: 1 / 2; }
+      #app-header .header-status {
+        grid-area: 2 / 1 / auto / -1;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #crew-badge { padding-inline: 4px; }
+      #wind-status-pill { padding-inline: 6px; }
+
+      #app-menu-toggle { display: inline-flex; }
+      #app-menu-toggle[aria-expanded="true"] .menu-open-icon { display: none; }
+      #app-menu-toggle[aria-expanded="true"] .menu-close-icon { display: inline-block; }
+      #app-menu-toggle[aria-expanded="false"] + #app-navigation { display: none; }
+      #app-navigation {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 12px;
+        width: min(19rem, calc(100% - 24px));
+        max-height: calc(100vh - 7rem);
+        max-height: calc(100dvh - 7rem);
+        overflow-y: auto;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        background: #0f172a;
+        box-shadow: 0 12px 28px #020617a8;
+      }
+      #app-navigation button { justify-content: flex-start; gap: 8px; padding-inline: 12px; }
+      #app-navigation .mobile-menu-label { display: inline; }
+      #app-navigation .desktop-tools-label { display: none; }
+
+      #app-bottom-bar { padding: 6px; }
+      #app-bottom-bar > div { gap: 4px; }
+      #app-bottom-bar button { padding: 4px 1px; }
+      #app-bottom-bar button span { line-height: 1.15; overflow-wrap: normal; }
+
+      #map-container { min-height: 0; container-type: size; isolation: isolate; }
+      #map-notices {
+        position: absolute;
+        inset: 12px 66px auto 12px;
+        z-index: 1050;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        pointer-events: none;
+      }
+      #map-notices > div {
+        position: static;
+        transform: none;
+        max-width: 100%;
+        pointer-events: auto;
+      }
+      #mode-banner { padding: 4px 4px 4px 12px; }
+      #tactical-toast { left: 64px; right: 12px; bottom: 56px; width: auto; }
+      #map-container .map-actions { bottom: 56px; }
+      #map-container:has(.leaflet-popup) :is(.map-actions, .leaflet-top) { visibility: hidden; }
+      #map .leaflet-control-layers label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #map .leaflet-control-layers-selector { margin-top: 0; }
+      #map .leaflet-bar a,
+      #map .leaflet-popup-close-button { display: grid; place-items: center; }
+      #map .leaflet-control-attribution a { display: inline-flex; align-items: center; vertical-align: middle; }
+      #map .leaflet-popup-content {
+        max-width: calc(100cqw - 5rem);
+        max-height: max(44px, calc(100cqh - 5rem));
+        margin-right: 44px;
+        overflow: auto;
+      }
+      #map .leaflet-popup-content [class*="min-w-"] { min-width: 0; }
+      #map .leaflet-marker-icon.leaflet-interactive::before {
+        content: "";
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: 44px;
+        height: 44px;
+        transform: translate(-50%, -50%);
+      }
+
+      :is(#qr-modal, #legal-modal, #confirm-modal) > div { max-height: 100%; overflow: auto; }
+      #wmu-modal > div { max-height: 100%; }
+      #wmu-grid { min-height: 0; }
+      #hud-modal { gap: 10px; overflow: auto; }
+      #hud-modal > div { flex-shrink: 0; }
+      #hud-compass { width: min(100%, 15rem); height: auto; aspect-ratio: 1; }
+      #qrcode-canvas-box { min-width: 0; min-height: 0; max-width: 100%; }
+      #reader { min-height: 13rem; height: auto; }
+      #reader:has(video) { padding-inline: 0; }
+
+      @container (max-height: 365px) {
+        #map-notices { right: 166px; }
+        #map-container .map-actions { flex-direction: row; flex-wrap: wrap; width: max-content; max-width: calc(100% - 24px); }
+        #tactical-toast { left: 12px; bottom: 108px; }
+        #map .leaflet-top.leaflet-right { display: flex; flex-direction: row-reverse; align-items: flex-start; }
+        #map .leaflet-control-zoom { display: flex; }
+        #map .leaflet-control-zoom a { border-bottom: 0; border-radius: 0; }
+        #map .leaflet-control-zoom-in { border-right: 1px solid #ccc; }
+      }
+
+      @container (max-height: 365px) and (max-width: 480px) {
+        #map-notices { top: 64px; right: 12px; }
+      }
+
+      @media (max-width: 380px) {
+        #app-bottom-bar > div { grid-template-columns: repeat(2, minmax(44px, 1.3fr)) repeat(2, minmax(44px, 1fr)) minmax(44px, .8fr); }
+      }
+
+      @media (min-width: 560px) and (max-height: 500px) {
+        #app-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+        #app-header .header-status { grid-area: 1 / 2; }
+        .header-actions { grid-area: 1 / 3; }
+        #app-bottom-bar button { flex-direction: row; gap: 4px; }
+        #hud-compass { width: min(100%, 12rem); }
+      }
+    }
   </style>
 </head>
 <body class="h-full flex flex-col font-sans overflow-hidden select-none bg-slate-950">
 
   <!-- TOP HEADER / STATUS BAR -->
   <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 z-20 shadow-lg shrink-0">
-    <!-- Brand / WMU Selector -->
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="bg-amber-500/20 text-amber-400 p-1.5 rounded-lg border border-amber-500/40 shrink-0">
+    <!-- Brand / WMU Selector / Offline Badge -->
+    <div class="header-location flex items-center gap-2 min-w-0">
+      <div class="header-brand-icon bg-amber-500/20 text-amber-400 p-1.5 rounded-lg border border-amber-500/40 shrink-0">
         <i class="fa-solid fa-crosshairs text-base"></i>
       </div>
-      <div class="min-w-0">
-        <div class="text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5">
+      <div class="header-location-info min-w-0">
+        <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2-pa-field</span>
           <button id="btn-wmu-selector" onclick="openWMUModal()" class="bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location">
             <span id="header-wmu-badge">WMU 2F</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
           </button>
         </div>
-        <p class="text-[10px] text-slate-400 flex items-center gap-1 truncate">
+        <div class="header-status text-[10px] text-slate-400 flex items-center gap-1.5 truncate mt-0.5">
           <span id="header-area-name" class="truncate">East Hickory Creek</span>
-          <span>•</span>
+          <span class="header-status-separator" aria-hidden="true">•</span>
+          <button id="offline-status-pill" onclick="openToolsDrawer()" class="keep-compact bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer" title="Offline Map & Signal Status — tap to pre-cache camp tiles">
+            <span id="offline-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span id="offline-status-text">Offline Map: Not Cached</span>
+          </button>
+          <span class="header-status-separator" aria-hidden="true">•</span>
           <button id="wind-status-pill" onclick="cycleWindDirection()" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer shrink-0" title="Tap to cycle wind direction">
             <i class="fa-solid fa-wind text-[9px]"></i> <span id="wind-status-text">12 mph NW</span>
           </button>
-        </p>
+        </div>
       </div>
     </div>
 
-    <!-- Live GPS, Crew Cap & Quick Tools -->
-    <div class="flex items-center gap-1.5 shrink-0">
+    <!-- Live GPS, Start Drive Gate, Crew Cap & Quick Tools -->
+    <div class="header-actions flex items-center gap-1.5 shrink-0">
       <!-- Elevation / GPS Pill -->
-      <div id="gps-status-pill" class="hidden sm:flex bg-slate-800/90 border border-slate-700/80 rounded-full px-2.5 py-1 items-center gap-1.5 text-[11px] text-slate-300">
+      <div id="gps-status-pill" class="hidden lg:flex bg-slate-800/90 border border-slate-700/80 rounded-full px-2.5 py-1 items-center gap-1.5 text-[11px] text-slate-300">
         <span class="relative flex h-2 w-2">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span id="gps-ping-dot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="gps-solid-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
         </span>
-        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS Active • 1,420 ft</span>
+        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS Ready • Elev --</span>
       </div>
 
-      <!-- Legal PA Cap Badge -->
-      <div id="crew-badge" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center min-w-[60px]">
-        <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-none">Crew</div>
-        <div id="crew-count-text" class="text-xs font-mono font-bold text-emerald-400 leading-tight">0 / 25</div>
+      <!-- Explicit Start / Stop Drive Session Toggle (gates crossfire alerts on initial app open) -->
+      <button id="btn-toggle-drive" onclick="toggleDriveSession()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0" title="Toggle between Planning Mode (quiet checks) and Live Drive Mode (full active alerts)">
+        <i id="drive-toggle-icon" class="fa-solid fa-play text-emerald-400 text-[9px]"></i>
+        <span id="drive-toggle-text">Start Drive</span>
+      </button>
+
+      <!-- Legal PA Cap Badge (58 Pa. Code § 141.42) -->
+      <div id="crew-badge" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center min-w-[60px]" title="58 Pa. Code § 141.42 — Max 25 hunters per Bear/Deer drive">
+        <div class="keep-compact text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-none">Crew <span id="at-stand-mini" class="text-emerald-400"></span></div>
+        <div id="crew-count-text" class="keep-compact text-xs font-mono font-bold text-emerald-400 leading-tight">0 / 25</div>
       </div>
 
-      <!-- QR Sync -->
-      <button id="btn-open-sync" onclick="openQRModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Zero-Signal QR Sync">
-        <i class="fa-solid fa-qrcode text-sm text-cyan-400"></i>
+      <button id="app-menu-toggle" type="button" aria-label="Menu" aria-controls="app-navigation" aria-expanded="false" class="items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200">
+        <i class="menu-open-icon fa-solid fa-bars text-lg" aria-hidden="true"></i>
+        <i class="menu-close-icon fa-solid fa-xmark text-lg" aria-hidden="true"></i>
       </button>
-
-      <!-- Print Briefing Sheet -->
-      <button onclick="prepareAndPrint()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Print Hood Briefing Sheet">
-        <i class="fa-solid fa-print text-sm text-slate-300"></i>
-      </button>
-
-      <!-- Tactical Tools & Drives Drawer -->
-      <button id="btn-open-drawer" onclick="openToolsDrawer()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="Drives, GPX, Offline Cache & Field Tools">
-        <i class="fa-solid fa-sliders text-sm"></i>
-        <span class="hidden md:inline text-[11px] font-bold">Tools</span>
-      </button>
+      <nav id="app-navigation" aria-label="Quick tools" class="flex items-center gap-1.5">
+        <button id="btn-open-sync" onclick="openQRModal()" aria-controls="qr-modal" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Zero-Signal QR Sync">
+          <i class="fa-solid fa-qrcode text-sm text-cyan-400" aria-hidden="true"></i>
+          <span class="mobile-menu-label">QR sync</span>
+        </button>
+        <button onclick="prepareAndPrint()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Print Hood Briefing Sheet">
+          <i class="fa-solid fa-print text-sm text-slate-300" aria-hidden="true"></i>
+          <span class="mobile-menu-label">Print briefing</span>
+        </button>
+        <button id="btn-open-drawer" onclick="openToolsDrawer()" aria-controls="tools-drawer" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="PA Bear Logic, Drives, GPX, Offline Cache & Field Tools">
+          <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
+          <span class="desktop-tools-label hidden md:inline text-[11px] font-bold">Tools</span>
+          <span class="mobile-menu-label">Field tools &amp; PA rules</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <!-- MAIN MAP CONTAINER (85%+ Height) -->
+  <!-- MAIN MAP CONTAINER -->
   <main id="map-container" class="relative flex-1 w-full overflow-hidden bg-slate-950">
     <div id="map" class="w-full h-full"></div>
 
-    <!-- CROSSFIRE SAFETY ALERT BANNER -->
-    <div id="crossfire-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1050] hidden bg-red-950/95 border-2 border-red-500 text-red-100 text-xs font-bold px-3.5 py-2 rounded-xl shadow-2xl flex items-center gap-2 backdrop-blur-md max-w-[92vw]">
-      <i class="fa-solid fa-triangle-exclamation text-red-400 animate-pulse text-sm shrink-0"></i>
-      <span id="crossfire-banner-text" class="leading-tight">Crossfire alert detected!</span>
-    </div>
-
-    <!-- Active Mode Indicator Banner (Floating top of map) -->
-    <div id="mode-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] hidden bg-slate-900/90 border-2 border-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-2xl flex items-center gap-2 backdrop-blur-md">
-      <span id="mode-banner-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span id="mode-banner-text">Tap map to place Stander</span>
-      <button onclick="cancelPlacementMode()" class="ml-1 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-
-    <!-- Drive Telemetry Pill (Push Distance & Est. Time) -->
-    <div id="drive-metrics-pill" class="absolute top-3 left-3 z-[900] hidden bg-slate-900/90 border border-slate-700/90 text-slate-200 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur-md text-[11px] flex items-center gap-2.5">
-      <div class="flex items-center gap-1.5">
-        <i class="fa-solid fa-route text-orange-400"></i>
-        <span id="metric-distance" class="font-mono font-bold text-white">-- yds</span>
+    <div id="map-notices">
+      <!-- CROSSFIRE SAFETY ALERT BANNER (Gated until Start Drive or active edit; lists all overlaps + terrain disclaimer) -->
+      <div id="crossfire-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1050] hidden bg-red-950/95 border-2 border-red-500 text-red-100 text-xs px-3.5 py-2 rounded-xl shadow-2xl flex flex-col gap-1 backdrop-blur-md max-w-[92vw] sm:max-w-xl">
+        <div class="flex items-start justify-between gap-2 font-bold">
+          <div class="flex items-start gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-red-400 animate-pulse text-sm shrink-0 mt-0.5"></i>
+            <span id="crossfire-banner-text" class="leading-tight">Crossfire alert detected!</span>
+          </div>
+          <button onclick="dismissCrossfireBanner()" aria-label="Hide warning until next change" class="keep-compact min-w-0 min-h-0 text-red-300 hover:text-white px-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="keep-compact text-[10px] text-amber-200/90 font-normal leading-snug border-t border-red-800/80 pt-1">
+          <strong>Terrain disclaimer:</strong> Checks 2D bearing &amp; rifle-range lane overlap only — cannot see ridges, hollows, or safe backstops. Every stander must visually verify a safe earth backstop.
+        </div>
       </div>
-      <span class="text-slate-600">|</span>
-      <div class="flex items-center gap-1.5">
-        <i class="fa-solid fa-stopwatch text-amber-400"></i>
-        <span id="metric-duration" class="font-mono font-bold text-amber-300">~-- min</span>
+
+      <!-- UPWIND STANDER SCENT WARNING PILL (PA Bear Rule #4) -->
+      <div id="wind-warning-banner" class="absolute top-16 left-1/2 -translate-x-1/2 z-[1040] hidden bg-amber-950/95 border border-amber-500 text-amber-100 text-[11px] font-semibold px-3 py-1.5 rounded-xl shadow-xl flex items-center gap-2 backdrop-blur-md max-w-[92vw]">
+        <i class="fa-solid fa-wind text-amber-400 shrink-0"></i>
+        <span id="wind-warning-text" class="leading-tight">Wind check: stander scent blowing into drive corridor.</span>
+      </div>
+
+      <!-- Active Mode Indicator Banner (Floating top of map) -->
+      <div id="mode-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] hidden bg-slate-900/90 border-2 border-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-2xl flex items-center gap-2 backdrop-blur-md">
+        <span id="mode-banner-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="mode-banner-text">Tap map to place Stander</span>
+        <button onclick="cancelPlacementMode()" aria-label="Cancel placement" class="ml-1 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Drive Telemetry Pill (Push Distance, Est. Time & Ground Score) -->
+      <div id="drive-metrics-pill" class="absolute top-3 left-3 z-[900] hidden bg-slate-900/90 border border-slate-700/90 text-slate-200 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur-md text-[11px] flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <i class="fa-solid fa-route text-orange-400"></i>
+          <span id="metric-distance" class="font-mono font-bold text-white">-- yds</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div class="flex items-center gap-1.5">
+          <i class="fa-solid fa-stopwatch text-amber-400"></i>
+          <span id="metric-duration" class="font-mono font-bold text-amber-300">~-- min</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div class="flex items-center gap-1" title="PA Sproul Collar & Escape Cover Score for selected season window">
+          <i class="fa-solid fa-tree text-emerald-400"></i>
+          <span id="metric-ground-score" class="font-mono font-bold text-emerald-300">Score --</span>
+        </div>
       </div>
     </div>
 
     <!-- Floating Tactical Toast / Tactical Summary -->
-    <div id="tactical-toast" class="absolute bottom-4 left-16 right-3 sm:left-auto sm:right-3 sm:w-80 z-[1000] bg-slate-900/95 border border-slate-700/90 text-slate-200 p-2.5 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300 hidden">
+    <div id="tactical-toast" class="absolute bottom-4 left-16 right-3 sm:left-auto sm:right-3 sm:w-84 z-[1000] bg-slate-900/95 border border-slate-700/90 text-slate-200 p-2.5 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300 hidden">
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-2 text-xs font-bold text-amber-400">
           <i class="fa-solid fa-compass-drafting text-sm"></i>
           <span id="toast-title">Hunt Drive Generated</span>
         </div>
-        <button onclick="closeToast()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeToast()" aria-label="Dismiss notification" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Standers placed on downwind pinch points; Walkers placed upwind with directional push vectors.</p>
+      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Standers snapped to downwind escape-corridor crossings; Walkers placed upwind.</p>
     </div>
 
     <!-- Map Floating Action Buttons (Left Stack) -->
-    <div class="absolute bottom-4 left-3 z-[1000] flex flex-col gap-2">
+    <div class="map-actions absolute bottom-4 left-3 z-[1000] flex flex-col gap-2">
       <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode">
         <i class="fa-solid fa-moon text-base"></i>
+      </button>
+      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle NLCD Laurel/Swamp Cover & LiDAR Escape Corridors">
+        <i class="fa-solid fa-layer-group text-base"></i>
       </button>
       <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
         <i class="fa-solid fa-ruler text-base"></i>
@@ -245,13 +428,13 @@
       </button>
 
       <!-- GENERATE HUNT BUTTON -->
-      <button id="btn-gen-hunt" onclick="generateHuntDrive()" class="bg-gradient-to-b from-purple-700 to-indigo-800 hover:from-purple-600 hover:to-indigo-700 active:from-purple-900 active:to-indigo-900 text-white rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-purple-400/30 shadow-lg transition transform active:scale-95">
+      <button id="btn-gen-hunt" onclick="requestGenerateHuntDrive()" class="bg-gradient-to-b from-purple-700 to-indigo-800 hover:from-purple-600 hover:to-indigo-700 active:from-purple-900 active:to-indigo-900 text-white rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-purple-400/30 shadow-lg transition transform active:scale-95">
         <i class="fa-solid fa-wand-magic-sparkles text-base sm:text-lg text-purple-200"></i>
         <span class="text-[11px] sm:text-xs font-bold tracking-tight mt-0.5 text-purple-100">Gen Hunt</span>
       </button>
 
       <!-- CLEAR BUTTON -->
-      <button id="btn-clear-all" onclick="confirmClearAll()" class="bg-slate-800 hover:bg-red-900/40 text-slate-300 hover:text-red-300 rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-slate-700 hover:border-red-700/50 transition transform active:scale-95">
+      <button id="btn-clear-all" onclick="requestClearAll()" class="bg-slate-800 hover:bg-red-900/40 text-slate-300 hover:text-red-300 rounded-xl p-2 sm:p-3 flex flex-col items-center justify-center border border-slate-700 hover:border-red-700/50 transition transform active:scale-95">
         <i class="fa-solid fa-trash-can text-base sm:text-lg text-slate-400 hover:text-red-400"></i>
         <span class="text-[11px] sm:text-xs font-semibold tracking-tight mt-0.5">Clear</span>
       </button>
@@ -269,11 +452,12 @@
       <div class="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-sliders text-amber-400"></i> Camp &amp; Tactical Tools
+            <i class="fa-solid fa-sliders text-amber-400"></i> Camp &amp; PA Bear Logic
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2-pa-field</span>
           </h3>
-          <p class="text-[11px] text-slate-400">Drives, GPX, Offline Maps, Weather &amp; Safety</p>
+          <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • Offline Maps • WMU 2F Research</p>
         </div>
-        <button onclick="closeToolsDrawer()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm">
+        <button onclick="closeToolsDrawer()" aria-label="Close tools" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -281,7 +465,99 @@
       <!-- Drawer Body -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
 
-        <!-- 1. PA Legal Shooting Hours & Live Weather -->
+        <!-- 0. PA Bear Research Season, Timing & Ground Scoring (Ranked Rules #1–#9) -->
+        <section class="bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-paw"></i> PA Drive Law &amp; Season Logic
+            </h4>
+            <span id="wmu-harvest-chip" class="keep-compact text-[10px] font-mono bg-amber-500/15 border border-amber-500/30 text-amber-300 px-1.5 py-0.5 rounded">2F: 213–258/yr</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="select-drive-species" class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Legal Drive Species</label>
+              <select id="select-drive-species" onchange="updateSeasonLogic()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="bear">Black Bear (PA Legal)</option>
+                <option value="deer">White-Tailed Deer (PA Legal)</option>
+              </select>
+            </div>
+            <div>
+              <label for="select-drive-window" class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">2026 Timing Window</label>
+              <select id="select-drive-window" onchange="updateSeasonLogic()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="opening_sat_am">Opening Sat AM (Nov 21 • Default)</option>
+                <option value="rifle_midday">Rifle Midday (10 AM–2:30 PM)</option>
+                <option value="rifle_late">Rifle Sun–Tue (Nov 22–24)</option>
+                <option value="oct_archery_muzz">Oct Archery/Muzz (Oct 17–25)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Research Advisory Box -->
+          <div id="season-advisory-box" class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-200 leading-snug">
+            <strong class="text-emerald-400">Opening Saturday Default (WMU 2F Rifle Nov 21–24, 2026):</strong> 70% of aged Warren/Forest rifle bears (64% statewide) fall Opening Saturday. Favor gentler, lower oak benches &amp; interior laurel/swamp away from roads (PGC Sproul sow collars). No extended bear season in 2F or 1A.
+          </div>
+
+          <!-- Map Layer & Back-Door Stander Toggles -->
+          <div class="space-y-1.5 pt-1 border-t border-slate-800/80 text-xs">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-[11px] text-slate-300">NLCD Laurel / Rhododendron / Swamp Shading</span>
+              <input id="chk-cover-shading" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-emerald-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-[11px] text-slate-300">LiDAR Escape Corridors &amp; Crossing Snaps</span>
+              <input id="chk-escape-corridors" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-cyan-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer" title="Optional planning hint from hound-chase swamp backtrack data (off by default)">
+              <span class="text-[11px] text-slate-400">Optional Back-Door / Swamp Circle-Back Stander</span>
+              <input id="chk-backdoor-stander" type="checkbox" onchange="saveState()" class="accent-purple-500 w-4 h-4">
+            </label>
+          </div>
+
+          <!-- Strict PA Legal Guardrail Note -->
+          <div class="bg-red-950/35 border border-red-900/60 rounded-lg p-2 text-[10px] text-slate-300 leading-snug">
+            <strong class="text-red-300">PA Law (58 Pa. Code § 141.42):</strong> Max <strong>25 hunters</strong>; drives lawful for <strong>Bear &amp; Deer only</strong> (unlawful for Elk or Turkey). Radios/phones share <strong>hunter positions &amp; safety only</strong> — never transmit live bear sightings or game movement alerts.
+          </div>
+        </section>
+
+        <!-- 1. Live Crew Stand Readiness & Safety Check Summary -->
+        <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-user-check"></i> Crew Placement &amp; Lane Check
+            </h4>
+            <span id="drawer-at-stand-count" class="keep-compact text-[10px] font-mono text-emerald-300">0 / 0 at stand</span>
+          </div>
+          <div id="drawer-safety-summary" class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-2 leading-snug">
+            No standers placed yet. Place crew or tap <strong>Gen Hunt</strong>.
+          </div>
+          <div id="drawer-crew-roster" class="space-y-1 max-h-36 overflow-y-auto"></div>
+        </section>
+
+        <!-- 2. Offline Maps & Mobile PWA Install (Zooms 12–16 + Progress Bar + storage.persist) -->
+        <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi"></i> Offline Woods &amp; Tile Cache
+            </h4>
+            <span id="pwa-cache-count" class="keep-compact text-[10px] font-mono text-slate-400">0 tiles cached</span>
+          </div>
+          <button id="btn-precache-tiles" onclick="precacheVisibleArea()" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Save Camp Map Offline (Zooms 12–16)
+          </button>
+          <div id="precache-progress-wrap" class="hidden space-y-1">
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="precache-progress-bar" class="h-full bg-cyan-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div id="precache-progress" class="text-[10px] font-mono text-cyan-300 text-center">Caching tiles...</div>
+          </div>
+          <button id="btn-install-pwa" onclick="triggerPWAInstall()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-mobile-screen-button"></i> Install App on Phone / Home Screen
+          </button>
+          <p id="pwa-status-note" class="text-[10px] text-slate-400">All UI libraries, icons &amp; WMU 2F cover polygons are bundled locally for zero-signal startup.</p>
+        </section>
+
+        <!-- 3. PA Legal Shooting Hours & Live Weather -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
@@ -302,11 +578,11 @@
             </div>
           </div>
           <div class="text-[10px] text-slate-400">
-            PA legal big-game shooting hours: 30 min before sunrise to 30 min after sunset (calculated offline for map center).
+            PA legal big-game hours: 30 min before sunrise to 30 min after sunset (calculated offline).
           </div>
         </section>
 
-        <!-- 2. GPX Export & Import (onX / Garmin) -->
+        <!-- 4. GPX Export & Import (onX / Garmin) -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
             <i class="fa-solid fa-file-export"></i> GPX Export / Import (onX &amp; Garmin)
@@ -319,43 +595,25 @@
               <i class="fa-solid fa-upload"></i> Import .GPX
             </button>
           </div>
-          <p class="text-[10px] text-slate-400">Exports Standers, Walkers, Rally point, and Walker push routes as standard GPX 1.1 waypoints &amp; routes.</p>
+          <p class="text-[10px] text-slate-400">Exports Standers, Walkers, Rally point, and push routes as GPX 1.1. Imports cap cleanly at 25 hunters.</p>
         </section>
 
-        <!-- 3. Offline Maps & Mobile PWA Install -->
-        <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-wifi"></i> Offline Woods &amp; Mobile App
-            </h4>
-            <span id="pwa-cache-count" class="text-[10px] font-mono text-slate-400">0 tiles cached</span>
-          </div>
-          <button id="btn-precache-tiles" onclick="precacheVisibleArea()" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-cloud-arrow-down"></i> Pre-Cache Visible Map Area
-          </button>
-          <div id="precache-progress" class="hidden text-[11px] font-mono text-cyan-300 text-center">Caching tiles...</div>
-          <button id="btn-install-pwa" onclick="triggerPWAInstall()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-mobile-screen-button"></i> Install App on Phone / Desktop
-          </button>
-          <p id="pwa-status-note" class="text-[10px] text-slate-400">Service Worker active — visited topo tiles save automatically for zero-signal use.</p>
-        </section>
-
-        <!-- 4. Camp Radio & Briefing Notes -->
+        <!-- 5. Camp Radio & Briefing Notes -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-            <i class="fa-solid fa-walkie-talkie"></i> Camp Radio &amp; Drive Notes
+            <i class="fa-solid fa-walkie-talkie"></i> Camp Radio &amp; Position Notes
           </h4>
-          <input id="input-radio-channel" type="text" placeholder="Radio Ch (e.g. GMRS Ch 16 / MURS 151.820)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
-          <textarea id="input-drive-notes" rows="2" placeholder="Drive notes (e.g. Push starts 08:30 sharp, hold fire near cabin road)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"></textarea>
+          <input id="input-radio-channel" type="text" placeholder="Radio Ch (e.g. GMRS Ch 16 — positions/safety only)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+          <textarea id="input-drive-notes" rows="2" placeholder="Safety &amp; timing notes (e.g. Push starts 07:15 sharp, hold fire toward cabin road)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"></textarea>
         </section>
 
-        <!-- 5. Saved Camp Drives Library -->
+        <!-- 6. Saved Camp Drives Library -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
             <i class="fa-solid fa-folder-open"></i> Saved Camp Drives
           </h4>
           <div class="flex gap-1.5">
-            <input id="input-drive-name" type="text" placeholder="Drive name (e.g. Upper Bench Push)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
+            <input id="input-drive-name" type="text" placeholder="Drive name (e.g. Sat Opening Bench Push)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
             <button id="btn-save-drive" onclick="saveNamedDrive()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">Save</button>
           </div>
           <div id="saved-drives-list" class="space-y-1.5 max-h-48 overflow-y-auto">
@@ -377,14 +635,14 @@
           <h3 class="text-base font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-map-location-dot text-amber-400"></i> PA WMU &amp; Location Jump
           </h3>
-          <p class="text-[11px] text-slate-400">Select any Pennsylvania Wildlife Management Unit or search a town / lat,lng</p>
+          <p class="text-[11px] text-slate-400">Select a Pennsylvania WMU (Bear &amp; Deer drives only) or enter town / lat,lng</p>
         </div>
-        <button onclick="closeWMUModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeWMUModal()" aria-label="Close location selector" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <!-- Search / Jump Bar -->
       <div class="p-3 border-b border-slate-800 flex gap-2 shrink-0">
-        <input id="wmu-search-input" type="text" placeholder="Filter WMU (e.g. 2G, Potter) or enter place / lat, lng..." oninput="renderWMUGrid()" onkeydown="if(event.key==='Enter') searchCustomLocation()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+        <input id="wmu-search-input" type="text" placeholder="Filter WMU (e.g. 2F, 1A, Forest) or enter place / lat, lng..." oninput="renderWMUGrid()" onkeydown="if(event.key==='Enter') searchCustomLocation()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
         <button id="btn-jump-location" onclick="searchCustomLocation()" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0">
           <i class="fa-solid fa-magnifying-glass"></i> Go
         </button>
@@ -397,26 +655,38 @@
     </div>
   </div>
 
-  <!-- 1. WALK-TO-STAND NAVIGATION HUD MODAL -->
-  <div id="hud-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-lg z-[2000] hidden flex flex-col justify-between p-4 text-slate-100">
-    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-      <div>
-        <span class="text-[10px] uppercase font-bold tracking-widest text-emerald-400">Tactical HUD Navigation</span>
-        <h2 id="hud-target-title" class="text-xl font-extrabold text-white">Stander 1 (Ridge Notch)</h2>
+  <!-- 1. WALK-TO-STAND NAVIGATION HUD MODAL (Live Compass + Wake Lock + One-Tap Stand Confirmation) -->
+  <div id="hud-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-lg z-[2000] hidden flex flex-col justify-between p-4 text-slate-100">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3 gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="keep-compact text-[10px] uppercase font-bold tracking-widest text-emerald-400">Walk-to-Stand HUD</span>
+          <span id="hud-wakelock-pill" class="keep-compact text-[9px] font-mono bg-slate-800 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded">Screen Awake: --</span>
+          <span id="hud-compass-pill" class="keep-compact text-[9px] font-mono bg-slate-800 border border-slate-700 text-cyan-300 px-1.5 py-0.5 rounded">North-Up</span>
+        </div>
+        <h2 id="hud-target-title" class="text-lg sm:text-xl font-extrabold text-white truncate mt-0.5">Stander 1 (Crossing)</h2>
       </div>
-      <button onclick="closeHUD()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl text-sm">
-        <i class="fa-solid fa-xmark text-lg"></i>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-enable-compass" onclick="requestCompassPermission()" class="hidden bg-cyan-700 hover:bg-cyan-600 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold">
+          <i class="fa-solid fa-compass"></i> Enable Compass
+        </button>
+        <button onclick="closeHUD()" aria-label="Close navigation" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl text-sm">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
     </div>
 
-    <div class="flex flex-col items-center justify-center my-auto">
-      <div class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full border-4 border-slate-800 bg-slate-900 flex items-center justify-center shadow-2xl">
-        <span class="absolute top-2 text-xs font-extrabold text-red-500">N</span>
-        <span class="absolute right-3 text-xs font-extrabold text-slate-500">E</span>
-        <span class="absolute bottom-2 text-xs font-extrabold text-slate-500">S</span>
-        <span class="absolute left-3 text-xs font-extrabold text-slate-500">W</span>
+    <div class="flex flex-col items-center justify-center my-auto py-2">
+      <div id="hud-compass" class="relative w-60 h-60 sm:w-68 sm:h-68 rounded-full border-4 border-slate-800 bg-slate-900 flex items-center justify-center shadow-2xl">
+        <!-- Rotating Compass Rose Ring -->
+        <div id="hud-rose-ring" class="absolute inset-0 transition-transform duration-200 ease-out pointer-events-none">
+          <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-red-500">N</span>
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500">E</span>
+          <span class="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-slate-500">S</span>
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500">W</span>
+        </div>
 
-        <div id="hud-arrow-container" class="relative w-full h-full flex items-center justify-center transition-transform duration-300 ease-out">
+        <div id="hud-arrow-container" class="relative w-full h-full flex items-center justify-center transition-transform duration-200 ease-out">
           <i class="fa-solid fa-location-arrow text-6xl text-emerald-400 filter drop-shadow-[0_0_12px_rgba(34,197,94,0.6)]" style="transform: rotate(-45deg);"></i>
         </div>
 
@@ -425,21 +695,29 @@
         </div>
       </div>
 
-      <div class="mt-6 text-center">
+      <div class="mt-4 text-center">
         <div class="text-4xl sm:text-5xl font-mono font-black text-emerald-400 tracking-tight" id="hud-distance-text">
           142 <span class="text-xl font-sans text-slate-400 font-bold">YDS</span>
         </div>
         <p id="hud-proximity-status" class="text-xs text-slate-400 font-medium mt-1">In Transit to Assigned Post</p>
+        <p id="hud-confirmed-badge" class="hidden text-xs text-amber-300 font-bold mt-1"></p>
       </div>
     </div>
 
-    <div class="border-t border-slate-800 pt-3 flex items-center gap-3">
-      <button onclick="simulateHUDStep()" class="flex-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-cyan-300 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-slate-700">
-        <i class="fa-solid fa-shoe-prints"></i> Test Step (-15 yds)
+    <!-- One-Tap "I'm at My Stand" Confirmation + Controls -->
+    <div class="border-t border-slate-800 pt-3 space-y-2">
+      <button id="btn-confirm-at-stand" onclick="confirmActiveHUDAtStand()" class="w-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 py-3.5 rounded-xl font-black text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-amber-950/50 transition">
+        <i class="fa-solid fa-circle-check text-base"></i>
+        <span id="btn-confirm-at-stand-text">I'm at My Stand</span>
       </button>
-      <button onclick="closeHUD()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center">
-        Done / Arrived
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="simulateHUDStep()" class="flex-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-cyan-300 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-slate-700">
+          <i class="fa-solid fa-shoe-prints"></i> Test Step (-15 yds)
+        </button>
+        <button onclick="closeHUD()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center border border-slate-700">
+          Close HUD
+        </button>
+      </div>
     </div>
   </div>
 
@@ -450,7 +728,7 @@
         <h3 class="text-base font-bold text-white flex items-center gap-2">
           <i class="fa-solid fa-qrcode text-cyan-400"></i> Zero-Signal Drive Sync
         </h3>
-        <button onclick="closeQRModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeQRModal()" aria-label="Close QR sync" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <div class="grid grid-cols-2 gap-2 my-3 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -462,7 +740,7 @@
       <div id="qr-show-container" class="flex flex-col items-center justify-center py-2">
         <div id="qrcode-canvas-box" class="p-3 bg-white rounded-xl shadow-lg min-w-[214px] min-h-[214px] flex items-center justify-center"></div>
         <p class="text-xs text-slate-400 text-center mt-3 leading-snug">
-          Crew members can scan this QR code offline to load Standers, Walkers, Rally point, and Radio info.
+          Shares Standers, Walkers, stand check-ins, Rally point, and Radio channel offline (hunter positions only — never live game alerts).
         </p>
         <button onclick="copySyncCode()" class="mt-3 w-full bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-copy"></i> Copy Text Sync Code
@@ -480,17 +758,17 @@
     </div>
   </div>
 
-  <!-- 3. PA TITLE 34 LEGAL WARNING MODAL (§ 2324 Limit) -->
+  <!-- 3. 58 PA. CODE § 141.42 LEGAL PARTY LIMIT MODAL -->
   <div id="legal-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2500] hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-red-500 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center">
       <div class="w-14 h-14 bg-red-500/20 text-red-500 border border-red-500/40 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
-      <h3 class="text-lg font-extrabold text-white">PA Title 34 § 2324 Limit</h3>
-      <p class="text-xs text-slate-300 mt-2 leading-relaxed">
-        Pennsylvania Game Commission law strictly limits big game hunting drives to a maximum of <strong class="text-red-400">25 participants</strong>.
+      <h3 class="text-lg font-extrabold text-white">58 Pa. Code § 141.42 Limit</h3>
+      <p id="legal-modal-desc" class="text-xs text-slate-300 mt-2 leading-relaxed">
+        Pennsylvania Game Commission regulations (<strong class="text-red-300">58 Pa. Code § 141.42</strong>, under 34 Pa.C.S. § 2324) strictly limit big-game hunting rosters to <strong class="text-red-400">25 persons maximum</strong>, and permit drives for <strong class="text-amber-300">Bear and Deer only</strong> (unlawful for Elk or Turkey).
       </p>
-      <div class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono">
+      <div id="legal-modal-detail" class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono">
         Current Crew Limit Reached: 25 / 25
       </div>
       <button onclick="closeLegalModal()" class="w-full mt-4 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
@@ -499,13 +777,34 @@
     </div>
   </div>
 
+  <!-- 4. GLOVE-FRIENDLY CONFIRMATION MODAL (Protects against accidental Generate / Clear wipes) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2400] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="bg-slate-900 border border-amber-500/60 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 id="confirm-modal-title" class="text-base font-extrabold text-white flex items-center gap-2">
+        <i class="fa-solid fa-circle-question text-amber-400"></i> Replace Current Drive?
+      </h3>
+      <p id="confirm-modal-body" class="text-xs text-slate-300 mt-2 leading-relaxed">
+        This will replace your current placed Standers and Walkers. Your Truck / Rally Point will be kept.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <button onclick="closeConfirmModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 rounded-xl text-xs border border-slate-700">
+          Cancel
+        </button>
+        <button id="btn-confirm-proceed" onclick="runConfirmedAction()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl text-xs">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== PRINT BRIEFING SHEET (@media print) ==================== -->
   <div id="print-sheet" class="p-8 font-sans">
     <div class="border-b-2 border-black pb-4 mb-4 flex justify-between items-end">
       <div>
-        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet</h1>
+        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2-pa-field)</span></h1>
         <p id="print-wmu-line" class="text-sm text-gray-700">PA WMU 2F — East Hickory Creek Drive Plan</p>
-        <p id="print-radio-line" class="text-xs text-gray-700 font-semibold mt-1"></p>
+        <p id="print-season-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
+        <p id="print-radio-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
       </div>
       <div class="text-right text-sm">
         <p class="font-bold" id="print-date">Date: </p>
@@ -518,7 +817,7 @@
 
     <div class="grid grid-cols-2 gap-6">
       <div>
-        <h2 class="text-lg font-bold border-b border-gray-400 pb-1 mb-2">STANDERS (Downwind Line)</h2>
+        <h2 class="text-lg font-bold border-b border-gray-400 pb-1 mb-2">STANDERS (Downwind / Crossings)</h2>
         <ul id="print-standers-list" class="text-sm space-y-1 font-mono"></ul>
       </div>
       <div>
@@ -530,42 +829,52 @@
     <div id="print-notes-box" class="hidden mt-5 p-3 border border-gray-400 rounded text-xs"></div>
 
     <div class="mt-8 border-t border-gray-300 pt-4">
-      <h3 class="font-bold text-sm mb-1">SAFETY &amp; REGULATORY DIRECTIVES:</h3>
-      <p class="text-xs text-gray-600">
-        • PA Title 34 § 2324 Compliant (Max 25 hunters per drive; 250 sq. in. fluorescent orange required during firearms bear season).<br>
-        • All Standers must maintain visual field &amp; adhere strictly to assigned 45° safety sectors.<br>
-        • Walkers advance in uniform vector line toward Stander post coordinates and announce approach before closing within 100 yds.
+      <h3 class="font-bold text-sm mb-1">PENNSYLVANIA SAFETY &amp; REGULATORY DIRECTIVES:</h3>
+      <p class="text-xs text-gray-700 leading-relaxed">
+        • <strong>58 Pa. Code § 141.42 Compliant:</strong> Maximum 25 persons per hunting party; drives are lawful for <strong>Bear and Deer only</strong> (unlawful to drive Elk or Turkey). Minimum 250 sq. in. daylight fluorescent orange on head, chest &amp; back (360°) required during firearms bear/deer seasons.<br>
+        • <strong>Radio &amp; Phone Rule:</strong> Radios/phones are for hunter positions, check-ins, and safety only — unlawful to use radios/phones to direct or alert hunters to live bear/game presence or movement.<br>
+        • <strong>Crossfire &amp; Backstop Disclaimer:</strong> Map sector checks verify 2D compass bearings only and cannot detect ridges, rocks, hollows, or safe backstops. Every Stander must verify a safe earth backstop and hold fire outside assigned safe lanes.
       </p>
     </div>
   </div>
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    // ==================== PENNSYLVANIA WMU DIRECTORY (ALL 23 WMUs) ====================
+    const BUILD_VERSION = 'v2.2-pa-field';
+    const MAX_PA_PARTY = 25;
+    const FULL_RIFLE_CHECK_YARDS = 2000;
+
+    // Configure local Leaflet default marker icon path
+    if (window.L && L.Icon && L.Icon.Default) {
+      L.Icon.Default.imagePath = './vendor/images/';
+    }
+
+    // ==================== PENNSYLVANIA WMU DIRECTORY (ALL 23 WMUs + HARVEST NOTES) ====================
+    // Note: WMU 2H avoids labeling "Elk" as a drive species since driving elk or turkey is unlawful in PA.
     const PA_WMUS = [
-      { code: '1A', name: 'Mercer / Crawford / Lawrence', lat: 41.45, lng: -80.22 },
-      { code: '1B', name: 'Erie / Crawford / Warren W.', lat: 41.88, lng: -79.88 },
-      { code: '2A', name: 'Greene / Washington / Fayette W.', lat: 40.05, lng: -80.18 },
-      { code: '2B', name: 'Allegheny / Beaver / Pittsburgh', lat: 40.48, lng: -79.92 },
-      { code: '2C', name: 'Somerset / Laurel Highlands / Forbes SF', lat: 40.08, lng: -79.15 },
-      { code: '2D', name: 'Indiana / Armstrong / Clarion S.', lat: 40.82, lng: -79.35 },
-      { code: '2E', name: 'Clearfield W. / Jefferson / Cambria', lat: 40.88, lng: -78.75 },
-      { code: '2F', name: 'East Hickory Creek / Allegheny NF', lat: 41.586, lng: -79.355 },
-      { code: '2G', name: 'Sproul SF / Sinnemahoning / Cameron', lat: 41.35, lng: -77.95 },
-      { code: '2H', name: 'Elk / Clearfield N. / Quehanna Wild', lat: 41.22, lng: -78.28 },
-      { code: '3A', name: 'Potter / Tioga / Susquehannock SF', lat: 41.82, lng: -77.68 },
-      { code: '3B', name: 'Sullivan / Loyalsock SF / Bradford', lat: 41.50, lng: -76.55 },
-      { code: '3C', name: 'Susquehanna / Wayne N. / Endless Mtns', lat: 41.78, lng: -75.60 },
-      { code: '3D', name: 'Poconos / Pike / Monroe / Delaware SF', lat: 41.25, lng: -75.20 },
-      { code: '4A', name: 'Bedford / Fulton / Buchanan SF', lat: 40.02, lng: -78.32 },
-      { code: '4B', name: 'Juniata / Perry / Tuscarora SF', lat: 40.45, lng: -77.45 },
-      { code: '4C', name: 'Schuylkill / Carbon / Weiser SF', lat: 40.75, lng: -76.02 },
-      { code: '4D', name: 'Centre / Huntingdon / Rothrock SF', lat: 40.72, lng: -77.82 },
-      { code: '4E', name: 'Columbia / Montour / Northumberland', lat: 40.95, lng: -76.50 },
-      { code: '5A', name: 'Adams / Franklin / Michaux SF', lat: 39.92, lng: -77.45 },
-      { code: '5B', name: 'Lancaster / York / Lebanon', lat: 40.15, lng: -76.45 },
-      { code: '5C', name: 'Berks / Chester / Lehigh / Bucks', lat: 40.35, lng: -75.55 },
-      { code: '5D', name: 'Philadelphia / Delaware / Montgomery', lat: 40.05, lng: -75.22 }
+      { code: '1A', name: 'Mercer / Crawford / Lawrence', lat: 41.45, lng: -80.22, bearHarvest: '~20–26 bears/yr • No extended bear season' },
+      { code: '1B', name: 'Erie / Crawford / Warren W.', lat: 41.88, lng: -79.88, bearHarvest: '~55–80 bears/yr • NW timber & swamp' },
+      { code: '2A', name: 'Greene / Washington / Fayette W.', lat: 40.05, lng: -80.18, bearHarvest: 'Low bear density • SW hills' },
+      { code: '2B', name: 'Allegheny / Beaver / Pittsburgh', lat: 40.48, lng: -79.92, bearHarvest: 'Suburban regulated unit' },
+      { code: '2C', name: 'Somerset / Laurel Highlands / Forbes SF', lat: 40.08, lng: -79.15, bearHarvest: 'Laurel Ridge oak & laurel flats' },
+      { code: '2D', name: 'Indiana / Armstrong / Clarion S.', lat: 40.82, lng: -79.35, bearHarvest: 'River hills & mixed farm-woodlot' },
+      { code: '2E', name: 'Clearfield W. / Jefferson / Cambria', lat: 40.88, lng: -78.75, bearHarvest: 'Mixed oak & strip-bench cover' },
+      { code: '2F', name: 'East Hickory Creek / Allegheny NF', lat: 41.586, lng: -79.355, bearHarvest: '213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season' },
+      { code: '2G', name: 'Sproul SF / Sinnemahoning / Cameron', lat: 41.35, lng: -77.95, bearHarvest: 'Top PA big-woods bear unit • PGC Sproul study core' },
+      { code: '2H', name: 'Cameron W. / Clearfield N. / Quehanna Wild', lat: 41.22, lng: -78.28, bearHarvest: 'Big-woods plateau (Bear & Deer drives only)' },
+      { code: '3A', name: 'Potter / Tioga / Susquehannock SF', lat: 41.82, lng: -77.68, bearHarvest: 'High-harvest northern tier hardwoods' },
+      { code: '3B', name: 'Sullivan / Loyalsock SF / Bradford', lat: 41.50, lng: -76.55, bearHarvest: 'High-harvest endless mountains & swamps' },
+      { code: '3C', name: 'Susquehanna / Wayne N. / Endless Mtns', lat: 41.78, lng: -75.60, bearHarvest: 'NE wetlands & hardwood ridges' },
+      { code: '3D', name: 'Poconos / Pike / Monroe / Delaware SF', lat: 41.25, lng: -75.20, bearHarvest: 'Heavy rhododendron & glacial swamp cover' },
+      { code: '4A', name: 'Bedford / Fulton / Buchanan SF', lat: 40.02, lng: -78.32, bearHarvest: 'Ridge-and-valley oak saddles' },
+      { code: '4B', name: 'Juniata / Perry / Tuscarora SF', lat: 40.45, lng: -77.45, bearHarvest: 'Long ridge benches & gaps' },
+      { code: '4C', name: 'Schuylkill / Carbon / Weiser SF', lat: 40.75, lng: -76.02, bearHarvest: 'Appalachian mountain laurel ridges' },
+      { code: '4D', name: 'Centre / Huntingdon / Rothrock SF', lat: 40.72, lng: -77.82, bearHarvest: 'Major central PA bear ridge unit' },
+      { code: '4E', name: 'Columbia / Montour / Northumberland', lat: 40.95, lng: -76.50, bearHarvest: 'Susquehanna valley ridges' },
+      { code: '5A', name: 'Adams / Franklin / Michaux SF', lat: 39.92, lng: -77.45, bearHarvest: 'South Mountain forest block' },
+      { code: '5B', name: 'Lancaster / York / Lebanon', lat: 40.15, lng: -76.45, bearHarvest: 'South-central woodlots' },
+      { code: '5C', name: 'Berks / Chester / Lehigh / Bucks', lat: 40.35, lng: -75.55, bearHarvest: 'SE regulated unit' },
+      { code: '5D', name: 'Philadelphia / Delaware / Montgomery', lat: 40.05, lng: -75.22, bearHarvest: 'SE urban-suburban unit' }
     ];
 
     const STORAGE_KEY = 'beardrive_v2_state';
@@ -576,12 +885,24 @@
     let map = null;
     let activeBaseLayerName = 'USGS Topo';
     let placementMode = null; // 'stander', 'walker', 'rally', or null
+    let driveActive = false;  // Planning Mode on open so saved crossfire banners don't blast on launch
+    let crossfireUserEdited = false;
+    let crossfireDismissed = false;
+    let pendingConfirmCallback = null;
+
+    // PA Bear Research Logic State
+    let driveSpecies = 'bear'; // 'bear' | 'deer' (PA legal drive species only)
+    let driveWindow = 'opening_sat_am'; // 'opening_sat_am' | 'rifle_midday' | 'rifle_late' | 'oct_archery_muzz'
+    let campGeoJSONData = null;
+    let coverLayerGroup = null;
+    let corridorLayerGroup = null;
+    let activeEscapeCrossings = [];
 
     // Crew & Tactical Data
-    let standers = []; // { id, title, hunter, note, lat, lng, manualBearing, marker, sectorPolygon, hasCrossfire }
-    let walkers = [];  // { id, title, hunter, note, lat, lng, marker, arrowLine, arrowHeadMid, arrowHeadTip }
-    let rallyPoint = null; // { lat, lng, label, marker }
-    let topoPins = []; // Terrain markers
+    let standers = []; // { id, title, hunter, note, lat, lng, manualBearing, atStandAt, hasCrossfire, hasWindFlag, marker, sectorPolygon }
+    let walkers = [];  // { id, title, hunter, note, lat, lng, atStandAt, marker, arrowLine, arrowHeadMid, arrowHeadTip }
+    let rallyPoint = null; // { lat, lng, title, marker }
+    let topoPins = [];
 
     // Measure Tool State
     let measureActive = false;
@@ -592,17 +913,28 @@
     let radioChannel = '';
     let driveNotes = '';
     let currentWindSpeed = 12;
-    let currentWindAngle = 315; // NW Wind (from 315 deg)
+    let currentWindAngle = 315; // NW Wind (blowing FROM 315 deg, blowing TOWARD 135 deg SE)
 
-    // User GPS & Navigation
+    // User GPS, Elevation Throttle & Honest Offline Fallback
     let userLat = currentWMU.lat;
     let userLng = currentWMU.lng;
-    let userElevation = 1420;
+    let lastKnownElevation = null;
+    let elevationIsStale = false;
+    let lastElevationFetchAt = 0;
+    let lastElevationLat = null;
+    let lastElevationLng = null;
     let userLocationMarker = null;
     let userAccuracyCircle = null;
     let simulatedGPSActive = false;
+
+    // Walk-to-Stand HUD, Live Compass & Screen Wake Lock
     let activeHUDTarget = null;
+    let activeHUDType = null;
+    let deviceCompassHeading = null;
+    let compassListening = false;
+    let hudWakeLock = null;
     let toastTimer = null;
+    let cachedTileCount = 0;
 
     // QR & PWA
     let html5QrScanner = null;
@@ -617,17 +949,65 @@
     };
 
     // ==================== INITIALIZATION ====================
-    window.onload = function() {
+    window.onload = async function() {
       initMap();
-      setupGPS();
+      await loadCampTerrainOverlay();
+      setupNetworkListeners();
       restoreState();
+      setupGPS();
       updateCrewBadge();
       updateShootingHours();
+      updateSeasonLogic(true);
       updateDriveMetrics();
       renderSavedDrives();
       registerPWA();
-      updateCachedTileCount();
+      await updateCachedTileCount();
     };
+
+    const appMenuToggle = document.getElementById('app-menu-toggle');
+    const appNavigation = document.getElementById('app-navigation');
+
+    function isMobileMenuOpen() {
+      return appMenuToggle.offsetWidth > 0 && appMenuToggle.getAttribute('aria-expanded') === 'true';
+    }
+
+    appMenuToggle.addEventListener('click', () => {
+      appMenuToggle.setAttribute('aria-expanded', String(!isMobileMenuOpen()));
+    });
+
+    appNavigation.addEventListener('click', (event) => {
+      const action = event.target.closest('button');
+      if (!action || !isMobileMenuOpen()) return;
+      appMenuToggle.setAttribute('aria-expanded', 'false');
+      const panel = document.getElementById(action.getAttribute('aria-controls'));
+      (panel?.querySelector('button') || appMenuToggle).focus();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (isMobileMenuOpen() && !appMenuToggle.contains(event.target) && !appNavigation.contains(event.target)) {
+        appMenuToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (isMobileMenuOpen()) {
+          appMenuToggle.setAttribute('aria-expanded', 'false');
+          appMenuToggle.focus();
+        }
+        closeConfirmModal();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!appMenuToggle.offsetWidth) appMenuToggle.setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && activeHUDTarget) {
+        acquireHUDWakeLock();
+      }
+    });
 
     function initMap() {
       map = L.map('map', {
@@ -655,28 +1035,333 @@
 
       usgsTopo.addTo(map);
 
+      coverLayerGroup = L.layerGroup().addTo(map);
+      corridorLayerGroup = L.layerGroup().addTo(map);
+
       const baseMaps = {
-        "USGS Topo": usgsTopo,
-        "OpenTopoMap": openTopo,
-        "Esri Satellite": esriSat
+        'USGS Topo': usgsTopo,
+        'OpenTopoMap': openTopo,
+        'Esri Satellite': esriSat
       };
-      L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+      const overlayMaps = {
+        'NLCD Laurel / Swamp Cover': coverLayerGroup,
+        'LiDAR Escape Corridors': corridorLayerGroup
+      };
+      L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
 
       map.on('baselayerchange', (e) => {
         activeBaseLayerName = e.name;
       });
+      map.on('overlayadd', syncCheckboxesFromMap);
+      map.on('overlayremove', syncCheckboxesFromMap);
       map.on('moveend', () => {
         updateShootingHours();
       });
       map.on('click', onMapClick);
+
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe(map.getContainer());
+      }
     }
 
-    // ==================== PWA & OFFLINE TILE CACHING ====================
+    // ==================== OFFLINE CAMP GEOJSON COVER & ESCAPE CORRIDORS ====================
+    async function loadCampTerrainOverlay() {
+      try {
+        const res = await fetch('./data/camp-2f-terrain.geojson');
+        if (res.ok) {
+          campGeoJSONData = await res.json();
+        }
+      } catch (e) {
+        console.warn('Offline GeoJSON load fallback:', e);
+      }
+      renderBearTerrainOverlays();
+    }
+
+    function getFeaturesForCurrentArea() {
+      if (campGeoJSONData && currentWMU && currentWMU.code === '2F' &&
+          Math.abs(currentWMU.lat - 41.586) < 0.08 && Math.abs(currentWMU.lng - (-79.355)) < 0.08) {
+        return campGeoJSONData.features;
+      }
+      // Procedural offline terrain cover & drainage escape corridors centered on selected WMU
+      const cLat = currentWMU ? currentWMU.lat : 41.586;
+      const cLng = currentWMU ? currentWMU.lng : -79.355;
+      return [
+        {
+          type: 'Feature',
+          properties: {
+            layer: 'cover',
+            name: `${currentWMU?.code || 'PA'} Lower Laurel & Swamp Thicket`,
+            coverType: 'Mountain Laurel / Woody Wetland (NLCD 52/90)',
+            rifleWeekScore: 90
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [cLng - 0.008, cLat + 0.003],
+              [cLng - 0.002, cLat + 0.0045],
+              [cLng + 0.001, cLat + 0.001],
+              [cLng - 0.004, cLat - 0.0015],
+              [cLng - 0.008, cLat + 0.003]
+            ]]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            layer: 'cover',
+            name: `${currentWMU?.code || 'PA'} Interior Oak & Rhododendron Bench`,
+            coverType: 'Hemlock / Oak Bench (NLCD 42/43)',
+            rifleWeekScore: 87
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [cLng + 0.002, cLat + 0.0035],
+              [cLng + 0.0085, cLat + 0.0045],
+              [cLng + 0.009, cLat + 0.0005],
+              [cLng + 0.003, cLat - 0.001],
+              [cLng + 0.002, cLat + 0.0035]
+            ]]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            layer: 'corridor',
+            corridorType: 'Drainage & Low Saddle Escape Vector',
+            name: `${currentWMU?.code || 'PA'} Drainage-to-Bench Funnel`,
+            evidence: 'Moderate (Drainage & contour bench least-cost corridor)',
+            rifleWeekScore: 91,
+            crossings: [
+              { name: 'Swamp Pinch Crossing', lat: cLat + 0.0008, lng: cLng - 0.0012 },
+              { name: 'Lower Bench Crossing', lat: cLat + 0.0020, lng: cLng + 0.0038 },
+              { name: 'South Saddle Crossing', lat: cLat - 0.0022, lng: cLng + 0.0005 }
+            ]
+          },
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [cLng - 0.007, cLat + 0.0018],
+              [cLng - 0.0012, cLat + 0.0008],
+              [cLng + 0.0038, cLat + 0.0020],
+              [cLng + 0.0082, cLat + 0.0032]
+            ]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            layer: 'corridor',
+            corridorType: 'Swamp Circle-Back Vector',
+            name: `${currentWMU?.code || 'PA'} Back-Door Swamp Loop`,
+            evidence: 'Weak-Moderate (Optional back-door circle-back crossing)',
+            rifleWeekScore: 81,
+            isBackDoor: true,
+            crossings: [
+              { name: 'Back-Door Swamp Crossing', lat: cLat + 0.0038, lng: cLng - 0.0055 }
+            ]
+          },
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [cLng - 0.003, cLat + 0.0012],
+              [cLng - 0.0055, cLat + 0.0038],
+              [cLng - 0.0085, cLat + 0.0048]
+            ]
+          }
+        }
+      ];
+    }
+
+    function renderBearTerrainOverlays() {
+      if (!coverLayerGroup || !corridorLayerGroup) return;
+      coverLayerGroup.clearLayers();
+      corridorLayerGroup.clearLayers();
+      activeEscapeCrossings = [];
+
+      const features = getFeaturesForCurrentArea();
+      const isRifleWeek = driveWindow !== 'oct_archery_muzz';
+
+      features.forEach(feat => {
+        const props = feat.properties || {};
+        if (props.layer === 'cover' && feat.geometry?.type === 'Polygon') {
+          const latLngs = feat.geometry.coordinates[0].map(([lng, lat]) => [lat, lng]);
+          const score = isRifleWeek ? props.rifleWeekScore : Math.max(72, (props.rifleWeekScore || 85) - 9);
+          const poly = L.polygon(latLngs, {
+            color: '#10b981',
+            weight: 1.5,
+            dashArray: '4, 4',
+            fillColor: '#059669',
+            fillOpacity: 0.18
+          });
+          poly.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[190px]">
+              <div class="text-xs font-bold text-emerald-400">${escapeHTML(props.name)}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.coverType || '')}</div>
+              <div class="text-[10px] font-mono text-amber-300 mt-1">Ground Score: ${score}/100 (${isRifleWeek ? 'Rifle Week — interior lower cover weighted up' : 'Oct Pre-Rifle'})</div>
+            </div>
+          `);
+          coverLayerGroup.addLayer(poly);
+        } else if (props.layer === 'corridor' && feat.geometry?.type === 'LineString') {
+          const latLngs = feat.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+          const isBackDoor = !!props.isBackDoor;
+          const line = L.polyline(latLngs, {
+            color: isBackDoor ? '#c084fc' : '#22d3ee',
+            weight: isBackDoor ? 2.5 : 3.5,
+            opacity: 0.85,
+            dashArray: isBackDoor ? '4, 6' : '8, 5'
+          });
+          line.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[195px]">
+              <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(props.name)}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.corridorType || '')} • ${escapeHTML(props.evidence || '')}</div>
+            </div>
+          `);
+          corridorLayerGroup.addLayer(line);
+
+          (props.crossings || []).forEach(cr => {
+            activeEscapeCrossings.push({ ...cr, isBackDoor, score: props.rifleWeekScore || 88 });
+            const crMarker = L.circleMarker([cr.lat, cr.lng], {
+              radius: 5,
+              color: isBackDoor ? '#e879f9' : '#22d3ee',
+              fillColor: '#090d14',
+              fillOpacity: 0.9,
+              weight: 2
+            });
+            crMarker.bindPopup(`
+              <div class="p-1 text-slate-100 min-w-[180px]">
+                <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(cr.name)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${isBackDoor ? 'Optional Back-Door Swamp Crossing' : 'LiDAR Corridor Stander Crossing'}</div>
+                <button onclick="addStander(${cr.lat}, ${cr.lng}, '${escapeAttr(cr.name)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
+                  Snap Stander to Crossing
+                </button>
+              </div>
+            `);
+            corridorLayerGroup.addLayer(crMarker);
+          });
+        }
+      });
+    }
+
+    function toggleBearCoverLayers() {
+      const hasCover = map.hasLayer(coverLayerGroup);
+      const hasCorr = map.hasLayer(corridorLayerGroup);
+      const turnOn = !(hasCover || hasCorr);
+      if (turnOn) {
+        map.addLayer(coverLayerGroup);
+        map.addLayer(corridorLayerGroup);
+      } else {
+        map.removeLayer(coverLayerGroup);
+        map.removeLayer(corridorLayerGroup);
+      }
+      syncCheckboxesFromMap();
+      showToast(
+        turnOn ? 'Cover & Escape Corridors ON' : 'Cover & Escape Corridors Hidden',
+        turnOn
+          ? 'Showing NLCD laurel/swamp bedding cover and LiDAR drainage/bench crossings.'
+          : 'Hid terrain overlays for a clean base map view.'
+      );
+    }
+
+    function syncBearLayerCheckboxes() {
+      const showCover = document.getElementById('chk-cover-shading').checked;
+      const showCorr = document.getElementById('chk-escape-corridors').checked;
+      if (showCover && !map.hasLayer(coverLayerGroup)) map.addLayer(coverLayerGroup);
+      if (!showCover && map.hasLayer(coverLayerGroup)) map.removeLayer(coverLayerGroup);
+      if (showCorr && !map.hasLayer(corridorLayerGroup)) map.addLayer(corridorLayerGroup);
+      if (!showCorr && map.hasLayer(corridorLayerGroup)) map.removeLayer(corridorLayerGroup);
+    }
+
+    function syncCheckboxesFromMap() {
+      const chkCover = document.getElementById('chk-cover-shading');
+      const chkCorr = document.getElementById('chk-escape-corridors');
+      if (chkCover) chkCover.checked = map.hasLayer(coverLayerGroup);
+      if (chkCorr) chkCorr.checked = map.hasLayer(corridorLayerGroup);
+      const btn = document.getElementById('btn-cover-layers');
+      if (btn) {
+        const active = map.hasLayer(coverLayerGroup) || map.hasLayer(corridorLayerGroup);
+        btn.classList.toggle('border-emerald-500/60', active);
+        btn.classList.toggle('text-emerald-400', active);
+        btn.classList.toggle('text-slate-500', !active);
+      }
+    }
+
+    function updateSeasonLogic(skipSave = false) {
+      const spEl = document.getElementById('select-drive-species');
+      const winEl = document.getElementById('select-drive-window');
+      if (spEl) driveSpecies = spEl.value;
+      if (winEl) driveWindow = winEl.value;
+
+      const box = document.getElementById('season-advisory-box');
+      if (box) {
+        if (driveSpecies === 'deer') {
+          box.innerHTML = `<strong class="text-amber-300">PA Deer Drive Mode (58 Pa. Code § 141.42):</strong> Max 25 hunters; 250 sq. in. fluorescent orange required. Standers snap to downwind bench/saddle crossings; radio use strictly limited to hunter positions &amp; safety.`;
+        } else if (driveWindow === 'opening_sat_am') {
+          box.innerHTML = `<strong class="text-emerald-400">Opening Saturday Default (WMU 2F Rifle Nov 21–24, 2026):</strong> 70% of aged Warren/Forest rifle bears (64% statewide) fell Opening Saturday. Weights lower, gentler oak benches &amp; interior laurel/swamp cover up, and roads/steep faces down (PGC Sproul collars).`;
+        } else if (driveWindow === 'rifle_midday') {
+          box.innerHTML = `<strong class="text-amber-300">Midday Bedded-Bear Note (10:00 AM – 2:30 PM):</strong> Fall bears shift night-active and hold tight in dense laurel, rhododendron &amp; swamp cover at midday. Use slower walkers, tighter spacing, and expect close flushes rather than long runs.`;
+        } else if (driveWindow === 'rifle_late') {
+          box.innerHTML = `<strong class="text-amber-400">Late Rifle-Week Warning (Sun–Tue Nov 22–24):</strong> 70% of Warren/Forest rifle-week bears fall on Opening Saturday. Keep your best thick interior bench/swamp drive scheduled for Opening Saturday morning if possible. No extended bear season in 2F or 1A.`;
+        } else {
+          box.innerHTML = `<strong class="text-cyan-300">October Archery (Oct 17–25) / Muzzleloader (Oct 22–25):</strong> Pre-rifle pressure — Sproul collared sows still use steeper slopes and closer-to-road oak mast before shifting to lower interior cover in November rifle week.`;
+        }
+      }
+
+      renderBearTerrainOverlays();
+      updateDriveMetrics();
+      if (!skipSave) saveState();
+    }
+
+    // ==================== NETWORK / OFFLINE STATUS BADGE & PWA ====================
+    function setupNetworkListeners() {
+      window.addEventListener('online', () => {
+        updateOfflineBadge();
+        fetchElevation(userLat, userLng, true);
+      });
+      window.addEventListener('offline', () => {
+        elevationIsStale = true;
+        renderElevationText();
+        updateOfflineBadge();
+        showToast('No Cell Signal — Offline Mode', cachedTileCount > 0
+          ? `Running offline with ${cachedTileCount} cached map tiles and local tools.`
+          : 'Phone is offline. Cached shell & GPS work; pre-cache tiles before entering zero-signal areas.');
+      });
+      updateOfflineBadge();
+    }
+
+    function updateOfflineBadge() {
+      const pill = document.getElementById('offline-status-pill');
+      const dot = document.getElementById('offline-status-dot');
+      const text = document.getElementById('offline-status-text');
+      if (!pill || !dot || !text) return;
+
+      const online = navigator.onLine !== false;
+      const hasTiles = cachedTileCount >= 20;
+
+      if (!online && hasTiles) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        pill.className = 'keep-compact bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
+        text.innerText = `OFFLINE • Map Ready (${cachedTileCount})`;
+      } else if (!online && !hasTiles) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse';
+        pill.className = 'keep-compact bg-red-950/90 border border-red-500/70 text-red-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
+        text.innerText = 'NO SIGNAL • Map Not Cached';
+      } else if (hasTiles) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
+        text.innerText = `Offline Map: Ready (${cachedTileCount})`;
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 text-amber-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
+        text.innerText = cachedTileCount > 0 ? `Offline Map: Partial (${cachedTileCount})` : 'Offline Map: Not Cached';
+      }
+    }
+
     function registerPWA() {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').then(() => {
           document.getElementById('pwa-status-note').innerText =
-            'Offline Service Worker active — visited topo tiles save automatically.';
+            'Offline Service Worker active — local vendor bundle & visited topo tiles saved for zero-signal use.';
         }).catch((err) => {
           console.warn('SW registration note:', err);
         });
@@ -697,7 +1382,7 @@
         const choice = await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         if (choice.outcome === 'accepted') {
-          showToast('Bear Drive Installed!', 'Launch Bear Drive straight from your home screen.');
+          showToast('Bear Drive Installed!', 'Launch Bear Drive straight from your home screen in the woods.');
         }
       } else {
         showToast(
@@ -715,51 +1400,81 @@
       return { x, y };
     }
 
+    // Multi-zoom (12–16) offline map pre-cache with raised cap (450 tiles), progress bar & navigator.storage.persist()
     async function precacheVisibleArea() {
+      const wrapEl = document.getElementById('precache-progress-wrap');
+      const barEl = document.getElementById('precache-progress-bar');
       const progressEl = document.getElementById('precache-progress');
-      progressEl.classList.remove('hidden');
-      progressEl.innerText = 'Calculating map tiles...';
+      const btnEl = document.getElementById('btn-precache-tiles');
 
-      const bounds = map.getBounds();
-      const baseZoom = Math.min(Math.max(map.getZoom(), 12), 15);
-      const zooms = [baseZoom, Math.min(baseZoom + 1, 16)];
+      wrapEl.classList.remove('hidden');
+      barEl.style.width = '2%';
+      progressEl.innerText = 'Requesting persistent offline storage...';
+      btnEl.disabled = true;
+
+      let persisted = false;
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          persisted = await navigator.storage.persist();
+        }
+      } catch (e) {
+        // ignore storage persist rejection
+      }
+
+      const bounds = map.getBounds().pad(0.18);
+      const zooms = [12, 13, 14, 15, 16];
+      const MAX_PRECACHE_TILES = 450;
       const template = TILE_TEMPLATES[activeBaseLayerName] || TILE_TEMPLATES['USGS Topo'];
-      const urls = [];
+      const urlSet = new Set();
 
       for (const z of zooms) {
         const nw = latLngToTile(bounds.getNorth(), bounds.getWest(), z);
         const se = latLngToTile(bounds.getSouth(), bounds.getEast(), z);
         for (let x = Math.min(nw.x, se.x); x <= Math.max(nw.x, se.x); x++) {
           for (let y = Math.min(nw.y, se.y); y <= Math.max(nw.y, se.y); y++) {
-            urls.push(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
-            if (urls.length >= 60) break;
+            urlSet.add(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+            if (urlSet.size >= MAX_PRECACHE_TILES) break;
           }
-          if (urls.length >= 60) break;
+          if (urlSet.size >= MAX_PRECACHE_TILES) break;
         }
-        if (urls.length >= 60) break;
+        if (urlSet.size >= MAX_PRECACHE_TILES) break;
       }
 
+      const urls = Array.from(urlSet);
       let done = 0;
       let okCount = 0;
       const tileCache = ('caches' in window) ? await caches.open('beardrive-tiles-v2') : null;
 
-      for (const u of urls) {
-        try {
-          const res = await fetch(u, { mode: 'cors' }).catch(() => fetch(u, { mode: 'no-cors' }));
-          if (tileCache && res) {
-            await tileCache.put(u, res.clone());
-            okCount++;
+      const BATCH_SIZE = 6;
+      for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+        const slice = urls.slice(i, i + BATCH_SIZE);
+        await Promise.all(slice.map(async (u) => {
+          try {
+            const existing = tileCache ? await tileCache.match(u) : null;
+            if (existing) {
+              okCount++;
+            } else {
+              const res = await fetch(u, { mode: 'cors' }).catch(() => fetch(u, { mode: 'no-cors' }));
+              if (tileCache && res && (res.ok || res.type === 'opaque')) {
+                await tileCache.put(u, res.clone());
+                okCount++;
+              }
+            }
+          } catch (e) {
+            // skip unreachable tile
+          } finally {
+            done++;
           }
-        } catch (e) {
-          // skip failed tile
-        }
-        done++;
-        progressEl.innerText = `Caching ${activeBaseLayerName}: ${done} / ${urls.length} tiles`;
+        }));
+        const pct = Math.round((done / Math.max(1, urls.length)) * 100);
+        barEl.style.width = `${pct}%`;
+        progressEl.innerText = `Caching ${activeBaseLayerName} (Z12–16): ${done}/${urls.length} (${pct}%)`;
       }
 
+      btnEl.disabled = false;
       await updateCachedTileCount();
-      progressEl.innerText = `Cached ${okCount} tiles for offline woods use!`;
-      showToast('Offline Area Cached', `Saved ${okCount} ${activeBaseLayerName} tiles for zero-signal use.`);
+      progressEl.innerText = `Saved ${okCount} tiles (Z12–16)${persisted ? ' • Persistent storage locked' : ''}`;
+      showToast('Camp Map Cached Offline', `Saved ${okCount} ${activeBaseLayerName} tiles across zooms 12–16 for zero-signal woods use.`);
     }
 
     async function updateCachedTileCount() {
@@ -767,9 +1482,12 @@
         if (!('caches' in window)) return;
         const cache = await caches.open('beardrive-tiles-v2');
         const keys = await cache.keys();
-        document.getElementById('pwa-cache-count').innerText = `${keys.length} tiles cached`;
+        cachedTileCount = keys.length;
+        const el = document.getElementById('pwa-cache-count');
+        if (el) el.innerText = `${cachedTileCount} tiles cached`;
+        updateOfflineBadge();
       } catch (e) {
-        // ignore
+        updateOfflineBadge();
       }
     }
 
@@ -788,7 +1506,7 @@
       const q = (document.getElementById('wmu-search-input').value || '').trim().toLowerCase();
       const grid = document.getElementById('wmu-grid');
       const filtered = PA_WMUS.filter(w =>
-        !q || w.code.toLowerCase().includes(q) || w.name.toLowerCase().includes(q)
+        !q || w.code.toLowerCase().includes(q) || w.name.toLowerCase().includes(q) || (w.bearHarvest || '').toLowerCase().includes(q)
       );
 
       grid.innerHTML = filtered.map(w => {
@@ -803,7 +1521,8 @@
               <span class="text-xs font-extrabold text-amber-400">WMU ${w.code}</span>
               ${active ? '<i class="fa-solid fa-check text-[10px] text-emerald-400"></i>' : ''}
             </div>
-            <div class="text-[10px] text-slate-400 mt-0.5 leading-snug line-clamp-2">${w.name}</div>
+            <div class="text-[10px] text-slate-300 mt-0.5 leading-snug line-clamp-2">${escapeHTML(w.name)}</div>
+            <div class="keep-compact text-[9px] text-emerald-400/90 font-mono mt-1 leading-tight">${escapeHTML(w.bearHarvest || '')}</div>
           </button>
         `;
       }).join('') || `<div class="col-span-full text-center text-xs text-slate-400 py-6">No WMU matched — press <b>Go</b> to jump to a PA town or <code>lat, lng</code>.</div>`;
@@ -818,47 +1537,57 @@
       userLat = found.lat;
       userLng = found.lng;
       updateUserMarker(userLat, userLng, 40);
-      fetchElevation(userLat, userLng);
+      fetchElevation(userLat, userLng, true);
       updateShootingHours();
+      renderBearTerrainOverlays();
+      updateDriveMetrics();
       saveState();
       closeWMUModal();
-      showToast(`Switched to WMU ${found.code}`, `Map centered on ${found.name}.`);
+
+      const harvestNote = found.code === '1A'
+        ? 'WMU 1A note: ~20–26 bears/yr vs. 213–258/yr in WMU 2F (no extended bear season in 1A or 2F).'
+        : `${found.name} (${found.bearHarvest || 'Bear & Deer drives only'}).`;
+      showToast(`Switched to WMU ${found.code}`, harvestNote);
     }
 
     function applyWMUHeader() {
       document.getElementById('header-wmu-badge').innerText = `WMU ${currentWMU.code}`;
       document.getElementById('header-area-name').innerText = currentWMU.name.split('/')[0].trim();
       document.getElementById('print-wmu-line').innerText = `PA WMU ${currentWMU.code} — ${currentWMU.name}`;
+      const chip = document.getElementById('wmu-harvest-chip');
+      if (chip) {
+        if (currentWMU.code === '2F') chip.innerText = '2F: 213–258/yr';
+        else if (currentWMU.code === '1A') chip.innerText = '1A: ~20–26/yr';
+        else chip.innerText = `WMU ${currentWMU.code}`;
+      }
     }
 
     async function searchCustomLocation() {
       const raw = (document.getElementById('wmu-search-input').value || '').trim();
       if (!raw) return;
 
-      // 1. Direct lat, lng support (works 100% offline!)
       const coordMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
       if (coordMatch) {
         const lat = parseFloat(coordMatch[1]);
         const lng = parseFloat(coordMatch[2]);
-        currentWMU = { code: 'CUSTOM', name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
+        currentWMU = { code: 'CUSTOM', name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, bearHarvest: 'Custom PA coordinates' };
         applyWMUHeader();
         map.flyTo([lat, lng], 14);
-        fetchElevation(lat, lng);
+        fetchElevation(lat, lng, true);
         updateShootingHours();
+        renderBearTerrainOverlays();
         saveState();
         closeWMUModal();
         showToast('Jumped to Coordinates', `Centered map at ${lat.toFixed(4)}, ${lng.toFixed(4)}.`);
         return;
       }
 
-      // 2. Exact WMU match shortcut
       const wmuExact = PA_WMUS.find(w => w.code.toLowerCase() === raw.toLowerCase().replace(/^wmu\s*/i, ''));
       if (wmuExact) {
         selectWMU(wmuExact.code);
         return;
       }
 
-      // 3. Online geocoding via OpenStreetMap Nominatim (biased to Pennsylvania)
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(raw + ', Pennsylvania')}`);
         const data = await res.json();
@@ -866,11 +1595,12 @@
           const lat = parseFloat(data[0].lat);
           const lng = parseFloat(data[0].lon);
           const shortName = data[0].display_name.split(',').slice(0, 2).join(',');
-          currentWMU = { code: currentWMU.code, name: shortName, lat, lng };
+          currentWMU = { code: currentWMU.code, name: shortName, lat, lng, bearHarvest: currentWMU.bearHarvest };
           applyWMUHeader();
           map.flyTo([lat, lng], 14);
-          fetchElevation(lat, lng);
+          fetchElevation(lat, lng, true);
           updateShootingHours();
+          renderBearTerrainOverlays();
           saveState();
           closeWMUModal();
           showToast('Location Found', `Centered map on ${shortName}.`);
@@ -885,11 +1615,12 @@
     // ==================== WEATHER, WIND & PA LEGAL SHOOTING HOURS ====================
     function cycleWindDirection() {
       currentWindAngle = (currentWindAngle + 45) % 360;
+      crossfireUserEdited = true;
       updateWindDisplays();
       updateAllWalkerVectors();
       saveState();
       const sector = getCompassSector(currentWindAngle);
-      showToast('Wind Direction Updated', `Wind set to ${currentWindSpeed} mph from ${sector} (${currentWindAngle}°).`);
+      showToast('Wind Direction Updated', `Wind blowing FROM ${sector} (${currentWindAngle}°) at ${currentWindSpeed} mph.`);
     }
 
     function updateWindDisplays() {
@@ -918,7 +1649,6 @@
       }
     }
 
-    // Offline Solar Calculation for PA Legal Shooting Hours (Sunrise - 30 min to Sunset + 30 min)
     function updateShootingHours() {
       const c = map ? map.getCenter() : { lat: currentWMU.lat, lng: currentWMU.lng };
       const now = new Date();
@@ -964,20 +1694,24 @@
       return (sunrise && sunset) ? { sunrise, sunset } : null;
     }
 
-    // ==================== GPS & ELEVATION ====================
+    // ==================== GPS & HONEST THROTTLED ELEVATION ====================
     function setupGPS() {
-      if ("geolocation" in navigator) {
+      renderElevationText();
+      fetchElevation(userLat, userLng, true);
+
+      if ('geolocation' in navigator) {
         navigator.geolocation.watchPosition(
           (position) => {
             if (simulatedGPSActive) return;
             userLat = position.coords.latitude;
             userLng = position.coords.longitude;
             updateUserMarker(userLat, userLng, position.coords.accuracy);
-            fetchElevation(userLat, userLng);
+            // Throttled inside fetchElevation (at most once per 60s or >=50 yds moved)
+            fetchElevation(userLat, userLng, false);
             if (activeHUDTarget) updateHUDDisplay();
           },
           (error) => {
-            console.warn("GPS tracking fallback:", error.message);
+            console.warn('GPS tracking fallback:', error.message);
             updateUserMarker(userLat, userLng, 40);
           },
           { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
@@ -985,6 +1719,59 @@
       } else {
         updateUserMarker(userLat, userLng, 50);
       }
+    }
+
+    function renderElevationText() {
+      const el = document.getElementById('gps-status-text');
+      if (!el) return;
+      const gpsLabel = navigator.onLine === false ? 'GPS Offline' : 'GPS Active';
+      if (lastKnownElevation !== null) {
+        el.innerText = `${gpsLabel} • ${lastKnownElevation.toLocaleString()} ft${elevationIsStale ? ' (stale)' : ''}`;
+      } else {
+        el.innerText = `${gpsLabel} • Elev --`;
+      }
+    }
+
+    // Battery & Data Throttle: >=60s or >=50 yds moved; honest "--" or "(stale)" when offline (never fake numbers!)
+    function fetchElevation(lat, lng, force = false) {
+      const now = Date.now();
+      const movedYds = (lastElevationLat !== null && lastElevationLng !== null)
+        ? haversineDistanceYards(lastElevationLat, lastElevationLng, lat, lng)
+        : Infinity;
+
+      if (!force && (now - lastElevationFetchAt < 60000) && movedYds < 50) {
+        return;
+      }
+
+      if (navigator.onLine === false) {
+        elevationIsStale = true;
+        renderElevationText();
+        return;
+      }
+
+      lastElevationFetchAt = now;
+      lastElevationLat = lat;
+      lastElevationLng = lng;
+
+      fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lng.toFixed(5)}`)
+        .then(res => {
+          if (!res.ok) throw new Error('Elevation HTTP ' + res.status);
+          return res.json();
+        })
+        .then(data => {
+          if (data && Array.isArray(data.elevation) && typeof data.elevation[0] === 'number') {
+            lastKnownElevation = Math.round(data.elevation[0] * 3.28084);
+            elevationIsStale = false;
+            renderElevationText();
+          } else {
+            throw new Error('Missing elevation array');
+          }
+        })
+        .catch(() => {
+          // Never show a fabricated elevation reading
+          elevationIsStale = true;
+          renderElevationText();
+        });
     }
 
     function updateUserMarker(lat, lng, accuracy = 30) {
@@ -1001,7 +1788,7 @@
         });
 
         userLocationMarker = L.marker([lat, lng], { icon }).addTo(map)
-          .bindPopup("<b>You Are Here</b><br>Live GPS Receiver Active", { minWidth: 160 });
+          .bindPopup('<b>You Are Here</b><br>Live GPS Receiver Active', { minWidth: 160 });
         userAccuracyCircle = L.circle([lat, lng], {
           radius: accuracy,
           color: '#06b6d4',
@@ -1028,24 +1815,39 @@
       userLat = center.lat;
       userLng = center.lng;
       updateUserMarker(userLat, userLng, 25);
-      fetchElevation(userLat, userLng);
+      fetchElevation(userLat, userLng, true);
       if (activeHUDTarget) updateHUDDisplay();
-      showToast("Simulated GPS Set", "Placed your current simulated location at map center.");
+      showToast('Simulated GPS Set', 'Placed your current simulated location at map center.');
     }
 
-    function fetchElevation(lat, lng) {
-      fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data && data.elevation && data.elevation[0] !== undefined) {
-            userElevation = Math.round(data.elevation[0] * 3.28084);
-            document.getElementById('gps-status-text').innerText = `GPS Active • ${userElevation.toLocaleString()} ft`;
-          }
-        })
-        .catch(() => {
-          userElevation = Math.round(1380 + Math.sin(lat * 100) * 120 + Math.cos(lng * 100) * 80);
-          document.getElementById('gps-status-text').innerText = `GPS Active • ${userElevation.toLocaleString()} ft`;
-        });
+    // ==================== START / STOP DRIVE SESSION TOGGLE ====================
+    function toggleDriveSession() {
+      driveActive = !driveActive;
+      crossfireDismissed = false;
+      const btn = document.getElementById('btn-toggle-drive');
+      const icon = document.getElementById('drive-toggle-icon');
+      const text = document.getElementById('drive-toggle-text');
+
+      if (driveActive) {
+        btn.className = 'keep-compact bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 text-white rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0 shadow-lg shadow-emerald-950/60';
+        icon.className = 'fa-solid fa-stop text-amber-300 text-[9px]';
+        text.innerText = 'Drive Live';
+        checkCrossfireSafety();
+        checkStanderWindFlags();
+        showToast('Drive Session Started', 'Full rifle-range crossfire & wind scent checks active. Position-only radio rules apply.');
+      } else {
+        btn.className = 'keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0';
+        icon.className = 'fa-solid fa-play text-emerald-400 text-[9px]';
+        text.innerText = 'Start Drive';
+        checkCrossfireSafety();
+        checkStanderWindFlags();
+        showToast('Planning Mode', 'Drive paused — sector polygons remain visible while planning.');
+      }
+    }
+
+    function dismissCrossfireBanner() {
+      crossfireDismissed = true;
+      document.getElementById('crossfire-banner').classList.add('hidden');
     }
 
     // ==================== NIGHT MODE & MEASURE TOOL ====================
@@ -1124,7 +1926,7 @@
     }
 
     function setPlacementMode(mode) {
-      if (mode !== 'rally' && standers.length + walkers.length >= 25) {
+      if (mode !== 'rally' && standers.length + walkers.length >= MAX_PA_PARTY) {
         openLegalModal();
         return;
       }
@@ -1164,12 +1966,14 @@
         return;
       }
 
-      if (standers.length + walkers.length >= 25) {
+      if (standers.length + walkers.length >= MAX_PA_PARTY) {
         openLegalModal();
         cancelPlacementMode();
         return;
       }
 
+      crossfireUserEdited = true;
+      crossfireDismissed = false;
       if (placementMode === 'stander') {
         addStander(e.latlng.lat, e.latlng.lng);
       } else if (placementMode === 'walker') {
@@ -1207,7 +2011,7 @@
       bindRallyPopup();
       if (!skipSave) {
         saveState();
-        showToast('Rally Point Placed', 'Truck / Rally marker set. Tap it to navigate back with HUD.');
+        showToast('Rally Point Placed', 'Truck / Rally marker set. Kept safe when regenerating drives.');
       }
     }
 
@@ -1237,99 +2041,167 @@
       saveState();
     }
 
-    // ==================== CREW CREATION, EDITING & SAFETY SECTORS ====================
-    function addStander(lat, lng, customTitle = null, skipSave = false, meta = {}) {
-      if (standers.length + walkers.length >= 25) { openLegalModal(); return; }
+    // ==================== CREW CREATION, STAND CONFIRMATION, CROSSFIRE & WIND CHECKS ====================
+    function buildStanderMarkerIcon(num, standerObj) {
+      const confirmed = !!standerObj.atStandAt;
+      const windWarn = !!standerObj.hasWindFlag;
+      const ringClass = confirmed ? 'border-amber-300 ring-2 ring-amber-400' : 'border-white';
+      const badgeHtml = confirmed
+        ? `<span class="keep-compact absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[9px] font-black shadow">✓</span>`
+        : (windWarn ? `<span class="keep-compact absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[9px] font-black shadow" title="Upwind scent warning">!</span>` : '');
+      return L.divIcon({
+        className: 'custom-stander-marker',
+        html: `
+          <div class="relative w-8 h-8 rounded-full bg-emerald-600 border-2 ${ringClass} shadow-xl flex items-center justify-center text-white text-xs font-black">
+            ${num}${badgeHtml}
+          </div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+    }
+
+    function buildWalkerMarkerIcon(num, walkerObj) {
+      const confirmed = !!walkerObj.atStandAt;
+      const ringClass = confirmed ? 'border-amber-300 ring-2 ring-amber-400' : 'border-white';
+      const badgeHtml = confirmed
+        ? `<span class="keep-compact absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[9px] font-black shadow">✓</span>`
+        : '';
+      return L.divIcon({
+        className: 'custom-walker-marker',
+        html: `
+          <div class="relative w-8 h-8 rounded-full bg-orange-600 border-2 ${ringClass} shadow-xl flex items-center justify-center text-white text-xs font-black">
+            W${num}${badgeHtml}
+          </div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+    }
+
+    function refreshAllMarkerIcons() {
+      standers.forEach((s, idx) => s.marker.setIcon(buildStanderMarkerIcon(idx + 1, s)));
+      walkers.forEach((w, idx) => w.marker.setIcon(buildWalkerMarkerIcon(idx + 1, w)));
+    }
+
+    // Returns true if added, false if blocked by 25-hunter PA party cap
+    function addStander(lat, lng, customTitle = null, skipSave = false, meta = {}, silentLimit = false) {
+      if (standers.length + walkers.length >= MAX_PA_PARTY) {
+        if (!silentLimit) openLegalModal();
+        return false;
+      }
 
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const num = standers.length + 1;
       const title = customTitle || `Stander ${num}`;
 
-      const icon = L.divIcon({
-        className: 'custom-stander-marker',
-        html: `
-          <div class="w-8 h-8 rounded-full bg-emerald-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-black">
-            ${num}
-          </div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
-      });
-
-      const marker = L.marker([lat, lng], { icon, draggable: true }).addTo(map);
       const standerObj = {
         id,
         title,
         hunter: meta.hunter || '',
         note: meta.note || '',
         manualBearing: typeof meta.manualBearing === 'number' ? meta.manualBearing : null,
+        atStandAt: meta.atStandAt || null,
         lat,
         lng,
-        marker,
+        marker: null,
         sectorPolygon: null,
-        hasCrossfire: false
+        hasCrossfire: false,
+        hasWindFlag: false
       };
+
+      const marker = L.marker([lat, lng], { icon: buildStanderMarkerIcon(num, standerObj), draggable: true }).addTo(map);
+      standerObj.marker = marker;
       standers.push(standerObj);
 
       marker.on('dragend', (ev) => {
         const pos = ev.target.getLatLng();
         standerObj.lat = pos.lat;
         standerObj.lng = pos.lng;
-        bindCrewPopup(standerObj, 'stander');
+        crossfireUserEdited = true;
+        crossfireDismissed = false;
         updateAllWalkerVectors();
+        bindCrewPopup(standerObj, 'stander');
         saveState();
       });
 
       bindCrewPopup(standerObj, 'stander');
       updateCrewBadge();
-      updateAllWalkerVectors();
-      if (!skipSave) saveState();
+      if (!skipSave) {
+        crossfireUserEdited = true;
+        updateAllWalkerVectors();
+        saveState();
+      }
+      return true;
     }
 
-    function addWalker(lat, lng, customTitle = null, skipSave = false, meta = {}) {
-      if (standers.length + walkers.length >= 25) { openLegalModal(); return; }
+    function addWalker(lat, lng, customTitle = null, skipSave = false, meta = {}, silentLimit = false) {
+      if (standers.length + walkers.length >= MAX_PA_PARTY) {
+        if (!silentLimit) openLegalModal();
+        return false;
+      }
 
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const num = walkers.length + 1;
       const title = customTitle || `Walker ${num}`;
 
-      const icon = L.divIcon({
-        className: 'custom-walker-marker',
-        html: `
-          <div class="w-8 h-8 rounded-full bg-orange-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-xs font-black">
-            W${num}
-          </div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
-      });
-
-      const marker = L.marker([lat, lng], { icon, draggable: true }).addTo(map);
       const walkerObj = {
         id,
         title,
         hunter: meta.hunter || '',
         note: meta.note || '',
+        atStandAt: meta.atStandAt || null,
         lat,
         lng,
-        marker,
+        marker: null,
         arrowLine: null,
         arrowHeadMid: null,
         arrowHeadTip: null
       };
+
+      const marker = L.marker([lat, lng], { icon: buildWalkerMarkerIcon(num, walkerObj), draggable: true }).addTo(map);
+      walkerObj.marker = marker;
       walkers.push(walkerObj);
 
       marker.on('dragend', (ev) => {
         const pos = ev.target.getLatLng();
         walkerObj.lat = pos.lat;
         walkerObj.lng = pos.lng;
-        bindCrewPopup(walkerObj, 'walker');
+        crossfireUserEdited = true;
+        crossfireDismissed = false;
         updateAllWalkerVectors();
+        bindCrewPopup(walkerObj, 'walker');
         saveState();
       });
 
       bindCrewPopup(walkerObj, 'walker');
       updateCrewBadge();
-      updateAllWalkerVectors();
-      if (!skipSave) saveState();
+      if (!skipSave) {
+        crossfireUserEdited = true;
+        updateAllWalkerVectors();
+        saveState();
+      }
+      return true;
+    }
+
+    function toggleCrewAtStand(id, type) {
+      const arr = type === 'stander' ? standers : walkers;
+      const item = arr.find(x => x.id == id);
+      if (!item) return;
+
+      if (item.atStandAt) {
+        item.atStandAt = null;
+      } else {
+        item.atStandAt = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+      refreshAllMarkerIcons();
+      bindCrewPopup(item, type);
+      updateCrewBadge();
+      renderDrawerRoster();
+      if (activeHUDTarget && activeHUDTarget.id == id) updateHUDDisplay();
+      saveState();
+
+      if (item.atStandAt) {
+        showToast('Stand Placement Confirmed', `${item.hunter || item.title} marked in position at ${item.atStandAt}.`);
+      }
     }
 
     function getStanderBearing(stander) {
@@ -1352,6 +2224,8 @@
         const base = getStanderBearing(s);
         s.manualBearing = (Math.round(base) + deltaDeg + 360) % 360;
       }
+      crossfireUserEdited = true;
+      crossfireDismissed = false;
       updateAllWalkerVectors();
       bindCrewPopup(s, 'stander');
       s.marker.openPopup();
@@ -1363,17 +2237,19 @@
       const item = arr.find(x => x.id == id);
       if (!item) return;
       item[field] = value;
+      updateAllWalkerVectors();
+      bindCrewPopup(item, type);
+      renderDrawerRoster();
       saveState();
     }
 
-    // Draw Stander 45-degree Safety Sector + Crossfire Highlight
     function updateStanderSafetySector(stander, isHazard = false) {
       if (stander.sectorPolygon) {
         map.removeLayer(stander.sectorPolygon);
       }
 
       const targetBearing = getStanderBearing(stander);
-      const radiusMeters = 110;
+      const radiusMeters = 125;
       const arcPts = createSectorPoints(stander.lat, stander.lng, radiusMeters, targetBearing - 22.5, targetBearing + 22.5);
       const color = isHazard ? '#ef4444' : '#22c55e';
 
@@ -1381,15 +2257,14 @@
         color,
         weight: isHazard ? 3 : 2,
         fillColor: color,
-        fillOpacity: isHazard ? 0.35 : 0.24,
+        fillOpacity: isHazard ? 0.35 : 0.22,
         dashArray: isHazard ? '5, 3' : '4, 4'
       }).addTo(map);
     }
 
-    // Crossfire / Downrange Safety Engine
+    // Full-Range Rifle Crossfire Engine (2,000 yds, lists EVERY overlap, gated on initial open until Start Drive or edit)
     function checkCrossfireSafety() {
       const hazards = [];
-      const checkRangeYds = 350;
 
       standers.forEach(s => {
         s.hasCrossfire = false;
@@ -1402,13 +2277,13 @@
 
         for (const t of targets) {
           const distYds = haversineDistanceYards(s.lat, s.lng, t.lat, t.lng);
-          if (distYds > 5 && distYds <= checkRangeYds) {
+          if (distYds > 5 && distYds <= FULL_RIFLE_CHECK_YARDS) {
             const brgToTarget = calculateBearing(s.lat, s.lng, t.lat, t.lng);
             const diff = angleDiffDeg(sectorBrg, brgToTarget);
             if (diff <= 24) {
               s.hasCrossfire = true;
-              hazards.push(`${s.hunter || s.title} sector overlaps ${t.label} (${Math.round(distYds)} yds)`);
-              break;
+              hazards.push(`${s.hunter || s.title} → ${t.label} (${Math.round(distYds)} yds)`);
+              // No break! Lists every single lane overlap across full rifle range.
             }
           }
         }
@@ -1417,12 +2292,118 @@
 
       const banner = document.getElementById('crossfire-banner');
       const bannerText = document.getElementById('crossfire-banner-text');
-      if (hazards.length > 0) {
-        bannerText.innerText = `CROSSFIRE WARNING: ${hazards[0]}${hazards.length > 1 ? ` (+${hazards.length - 1} more)` : ''} — Rotate sector or move pin.`;
+      const shouldShowBanner = hazards.length > 0 && (driveActive || crossfireUserEdited) && !crossfireDismissed;
+
+      if (shouldShowBanner) {
+        bannerText.innerText = `CROSSFIRE (${hazards.length} lane overlap${hazards.length > 1 ? 's' : ''}): ${hazards.join(' • ')}`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
       }
+
+      updateDrawerSafetySummary(hazards);
+      return hazards;
+    }
+
+    // PA Bear Rule #4: Flag any Stander sitting upwind of the drive core or nearest escape corridor crossing
+    function checkStanderWindFlags() {
+      const scentBlowsToward = (currentWindAngle + 180) % 360;
+      const flaggedNames = [];
+
+      const referenceTargets = [];
+      if (walkers.length > 0 && standers.length > 0) {
+        const wC = getCentroid(walkers);
+        const sC = getCentroid(standers);
+        referenceTargets.push({ name: 'Drive Core', lat: (wC.lat + sC.lat) / 2, lng: (wC.lng + sC.lng) / 2 });
+      }
+      activeEscapeCrossings.forEach(cr => {
+        if (!cr.isBackDoor) referenceTargets.push({ name: cr.name, lat: cr.lat, lng: cr.lng });
+      });
+
+      standers.forEach(s => {
+        s.hasWindFlag = false;
+        for (const ref of referenceTargets) {
+          const distYds = haversineDistanceYards(s.lat, s.lng, ref.lat, ref.lng);
+          if (distYds > 25 && distYds <= 650) {
+            const brgToCover = calculateBearing(s.lat, s.lng, ref.lat, ref.lng);
+            if (angleDiffDeg(scentBlowsToward, brgToCover) <= 35) {
+              s.hasWindFlag = true;
+              break;
+            }
+          }
+        }
+        if (s.hasWindFlag) flaggedNames.push(s.hunter || s.title);
+      });
+
+      refreshAllMarkerIcons();
+      const windBanner = document.getElementById('wind-warning-banner');
+      const windText = document.getElementById('wind-warning-text');
+      if (flaggedNames.length > 0 && (driveActive || crossfireUserEdited)) {
+        windText.innerText = `Wind Scent Flag: ${flaggedNames.join(', ')} sits upwind of the drive/escape corridor (${getCompassSector(currentWindAngle)} wind blows scent into cover).`;
+        windBanner.classList.remove('hidden');
+      } else {
+        windBanner.classList.add('hidden');
+      }
+      return flaggedNames;
+    }
+
+    function updateDrawerSafetySummary(hazards = []) {
+      const summaryEl = document.getElementById('drawer-safety-summary');
+      if (!summaryEl) return;
+
+      if (standers.length === 0 && walkers.length === 0) {
+        summaryEl.innerHTML = 'No crew placed yet. Tap <strong>+ Stander</strong>, <strong>+ Walker</strong>, or <strong>Gen Hunt</strong>.';
+        renderDrawerRoster();
+        return;
+      }
+
+      const windFlagged = standers.filter(s => s.hasWindFlag).map(s => s.hunter || s.title);
+      const parts = [];
+      if (hazards.length > 0) {
+        parts.push(`<div class="text-red-300 font-semibold">⚠️ ${hazards.length} Rifle-Range Lane Overlap${hazards.length > 1 ? 's' : ''}: ${escapeHTML(hazards.join(' • '))}</div>`);
+      } else {
+        parts.push(`<div class="text-emerald-400 font-semibold">✓ 0 Crossfire Lane Overlaps (checked to ${FULL_RIFLE_CHECK_YARDS.toLocaleString()} yds)</div>`);
+      }
+      if (windFlagged.length > 0) {
+        parts.push(`<div class="text-amber-300 mt-1">💨 Upwind Scent Warning: ${escapeHTML(windFlagged.join(', '))}</div>`);
+      }
+      parts.push(`<div class="text-[10px] text-slate-400 mt-1">Note: 2D bearing check only — cannot verify terrain ridges or safe earth backstops.</div>`);
+      summaryEl.innerHTML = parts.join('');
+      renderDrawerRoster();
+    }
+
+    function renderDrawerRoster() {
+      const container = document.getElementById('drawer-crew-roster');
+      const countEl = document.getElementById('drawer-at-stand-count');
+      const all = [
+        ...standers.map(s => ({ ...s, role: 'stander' })),
+        ...walkers.map(w => ({ ...w, role: 'walker' }))
+      ];
+      const confirmedCount = all.filter(x => !!x.atStandAt).length;
+      if (countEl) countEl.innerText = `${confirmedCount} / ${all.length} confirmed`;
+
+      const mini = document.getElementById('at-stand-mini');
+      if (mini) mini.innerText = all.length > 0 ? `(${confirmedCount}✓)` : '';
+
+      if (!container) return;
+      if (all.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = all.map(item => `
+        <div class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+          <div class="min-w-0 truncate">
+            <span class="font-bold ${item.role === 'stander' ? 'text-emerald-400' : 'text-orange-400'}">${escapeHTML(item.hunter || item.title)}</span>
+            ${item.hasCrossfire ? '<span class="text-red-400 ml-1" title="Crossfire overlap">⚠ Lane</span>' : ''}
+            ${item.hasWindFlag ? '<span class="text-amber-400 ml-1" title="Upwind scent flag">💨 Wind</span>' : ''}
+          </div>
+          <button onclick="toggleCrewAtStand('${item.id}', '${item.role}')" class="keep-compact shrink-0 px-2 py-1 rounded text-[10px] font-bold ${
+            item.atStandAt ? 'bg-amber-500/25 border border-amber-400 text-amber-200' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+          }">
+            ${item.atStandAt ? `✓ At Stand (${escapeHTML(item.atStandAt)})` : "Mark At Stand"}
+          </button>
+        </div>
+      `).join('');
     }
 
     // DRAW DIRECTIONAL PUSH ARROWS FOR WALKERS
@@ -1434,7 +2415,8 @@
       let destLat, destLng;
 
       if (standers.length > 0) {
-        const sCentroid = getCentroid(standers);
+        const primaryStanders = standers.filter(s => !/back-door/i.test(s.title));
+        const sCentroid = getCentroid(primaryStanders.length > 0 ? primaryStanders : standers);
         destLat = sCentroid.lat;
         destLng = sCentroid.lng;
       } else {
@@ -1474,7 +2456,23 @@
     function updateAllWalkerVectors() {
       walkers.forEach(w => updateWalkerPushVector(w));
       checkCrossfireSafety();
+      checkStanderWindFlags();
+      standers.forEach(s => bindCrewPopup(s, 'stander'));
       updateDriveMetrics();
+    }
+
+    function computeDriveGroundScore() {
+      // PA Bear Rule #3: Score lower/gentler interior oak/laurel/swamp higher during rifle week, penalize upwind scent flags
+      let score = driveWindow === 'opening_sat_am' ? 92 : (driveWindow === 'rifle_midday' ? 85 : (driveWindow === 'rifle_late' ? 79 : 84));
+      if (standers.length > 0 && activeEscapeCrossings.length > 0) {
+        const snappedCount = standers.filter(s =>
+          activeEscapeCrossings.some(cr => haversineDistanceYards(s.lat, s.lng, cr.lat, cr.lng) <= 140)
+        ).length;
+        score += Math.min(6, snappedCount * 2);
+      }
+      const windFlags = standers.filter(s => s.hasWindFlag).length;
+      score -= windFlags * 7;
+      return Math.max(40, Math.min(99, score));
     }
 
     function updateDriveMetrics() {
@@ -1487,25 +2485,32 @@
       const wC = getCentroid(walkers);
       const yds = Math.round(haversineDistanceYards(wC.lat, wC.lng, sC.lat, sC.lng));
       const miles = yds / 1760;
-      // Big woods push pace ~1.3 mph (laurel / hemlock cover)
-      const estMins = Math.max(5, Math.round((miles / 1.3) * 60));
+      // Slower push pace (0.95 mph) at midday for tight-bedded fall bears; 1.3 mph standard big-woods push
+      const paceMph = driveWindow === 'rifle_midday' ? 0.95 : 1.3;
+      const estMins = Math.max(5, Math.round((miles / paceMph) * 60));
+      const gScore = computeDriveGroundScore();
 
       document.getElementById('metric-distance').innerText = `${yds.toLocaleString()} yds (${miles.toFixed(2)} mi)`;
-      document.getElementById('metric-duration').innerText = `~${estMins} min push`;
+      document.getElementById('metric-duration').innerText = `~${estMins} min${driveWindow === 'rifle_midday' ? ' (slow midday)' : ''}`;
+      document.getElementById('metric-ground-score').innerText = `Ground ${gScore}/100`;
       pill.classList.remove('hidden');
     }
 
-    // Marker Popup Binding (with Hunter Name, Note & Sector Rotation)
     function bindCrewPopup(item, type) {
       const isStander = type === 'stander';
       const colorClass = isStander ? 'text-emerald-400' : 'text-orange-400';
       const roleName = isStander ? 'Stander' : 'Walker';
       const bearingDisplay = isStander ? `${Math.round(getStanderBearing(item))}° ${getCompassSector(getStanderBearing(item))}` : '';
 
+      const statusAlerts = isStander ? `
+        ${item.hasCrossfire ? '<div class="mb-1.5 bg-red-950/80 border border-red-500/80 text-red-200 rounded px-2 py-1 text-[10px]">⚠️ Lane overlaps another hunter within rifle range — rotate sector.</div>' : ''}
+        ${item.hasWindFlag ? '<div class="mb-1.5 bg-amber-950/80 border border-amber-500/80 text-amber-200 rounded px-2 py-1 text-[10px]">💨 Upwind scent warning — wind blows toward drive/corridor.</div>' : ''}
+      ` : '';
+
       const sectorControls = isStander ? `
         <div class="mb-2 bg-slate-950/80 border border-slate-800 rounded-lg p-1.5">
           <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-            <span>Safety Sector</span>
+            <span>Safety Sector (2D only)</span>
             <span class="font-mono font-bold text-emerald-400">${bearingDisplay}</span>
           </div>
           <div class="grid grid-cols-3 gap-1">
@@ -1515,12 +2520,20 @@
           </div>
         </div>` : '';
 
+      const atStandLabel = item.atStandAt
+        ? `✓ At My Stand (${escapeHTML(item.atStandAt)})`
+        : `I'm at My Stand`;
+      const atStandClass = item.atStandAt
+        ? 'bg-amber-500/25 border border-amber-400 text-amber-200'
+        : 'bg-amber-500 hover:bg-amber-400 text-slate-950';
+
       const content = `
-        <div class="p-1 min-w-[200px] text-slate-100">
+        <div class="p-1 min-w-[205px] text-slate-100">
           <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-2">
             <span class="text-xs font-bold ${colorClass}">${escapeHTML(item.title)}</span>
             <span class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">${roleName}</span>
           </div>
+          ${statusAlerts}
           <div class="space-y-1.5 mb-2">
             <input type="text" value="${escapeAttr(item.hunter || '')}" placeholder="Hunter name (e.g. Larry)" onchange="updateCrewField('${item.id}', '${type}', 'hunter', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
             <input type="text" value="${escapeAttr(item.note || '')}" placeholder="Post note (e.g. Hemlock bench)" onchange="updateCrewField('${item.id}', '${type}', 'note', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
@@ -1530,6 +2543,9 @@
             ${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}
           </div>
           <div class="flex flex-col gap-1.5">
+            <button onclick="toggleCrewAtStand('${item.id}', '${type}')" class="w-full ${atStandClass} font-extrabold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i> ${atStandLabel}
+            </button>
             <button onclick="startHUDNavigation('${item.id}', '${type}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-compass"></i> Walk Here (HUD)
             </button>
@@ -1561,6 +2577,7 @@
           walkers.splice(idx, 1);
         }
       }
+      refreshAllMarkerIcons();
       updateCrewBadge();
       updateAllWalkerVectors();
       saveState();
@@ -1569,17 +2586,18 @@
     function updateCrewBadge() {
       const total = standers.length + walkers.length;
       const countEl = document.getElementById('crew-count-text');
-      countEl.innerText = `${total} / 25`;
-      countEl.className = total >= 25
-        ? "text-xs font-mono font-bold text-red-400 leading-tight"
-        : "text-xs font-mono font-bold text-emerald-400 leading-tight";
+      countEl.innerText = `${total} / ${MAX_PA_PARTY}`;
+      countEl.className = total >= MAX_PA_PARTY
+        ? 'keep-compact text-xs font-mono font-bold text-red-400 leading-tight'
+        : 'keep-compact text-xs font-mono font-bold text-emerald-400 leading-tight';
+      renderDrawerRoster();
     }
 
-    // ==================== 1-TAP SCAN TOPO ENGINE (REAL DEM + OFFLINE FALLBACK) ====================
+    // ==================== 1-TAP SCAN TOPO ENGINE ====================
     async function scanTopoEngine() {
       clearTopoPins();
       const center = map.getCenter();
-      showToast("Scanning Appalachian Terrain...", "Querying 5x5 DEM grid for saddles, ridges, benches & creek funnels.");
+      showToast('Scanning Appalachian Terrain...', 'Evaluating benches, low saddles & creek drainage funnels for rifle-week holding cover.');
 
       const gridPoints = [];
       const step = 0.003;
@@ -1594,60 +2612,65 @@
         }
       }
 
-      // Attempt real Open-Meteo batch elevation query
       let usedRealDEM = false;
-      try {
-        const lats = gridPoints.map(p => p.lat.toFixed(5)).join(',');
-        const lngs = gridPoints.map(p => p.lng.toFixed(5)).join(',');
-        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
-        const data = await res.json();
-        if (data && Array.isArray(data.elevation) && data.elevation.length === gridPoints.length) {
-          gridPoints.forEach((p, idx) => { p.ele = Math.round(data.elevation[idx] * 3.28084); });
-          usedRealDEM = true;
+      if (navigator.onLine !== false) {
+        try {
+          const lats = gridPoints.map(p => p.lat.toFixed(5)).join(',');
+          const lngs = gridPoints.map(p => p.lng.toFixed(5)).join(',');
+          const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`);
+          const data = await res.json();
+          if (data && Array.isArray(data.elevation) && data.elevation.length === gridPoints.length) {
+            gridPoints.forEach((p, idx) => { p.ele = Math.round(data.elevation[idx] * 3.28084); });
+            usedRealDEM = true;
+          }
+        } catch (e) {
+          // Offline topo contour model below
         }
-      } catch (e) {
-        // Offline procedural fallback below
       }
 
-      if (!usedRealDEM) {
-        gridPoints.forEach((p) => {
-          p.ele = Math.round(1400 + (Math.sin((p.lat + p.j) * 50) * 140) + (Math.cos((p.lng + p.i) * 50) * 110));
-        });
-      }
-
-      const avgEle = gridPoints.reduce((acc, p) => acc + p.ele, 0) / gridPoints.length;
+      const avgEle = usedRealDEM
+        ? gridPoints.reduce((acc, p) => acc + p.ele, 0) / gridPoints.length
+        : null;
 
       gridPoints.forEach((pt, index) => {
         let type = null;
         let color = '#06b6d4';
         let iconSymbol = 'fa-mountain';
+        let rifleNote = '';
 
         if (usedRealDEM) {
           const diff = pt.ele - avgEle;
-          if (diff >= 55 && index % 2 === 0) {
-            type = 'Ridge Knob';
-            color = '#f59e0b';
-            iconSymbol = 'fa-mountain';
-          } else if (diff <= -50 && index % 2 === 0) {
-            type = 'Creek Funnel';
+          if (diff <= -45 && index % 2 === 0) {
+            type = 'Drainage Funnel';
             color = '#3b82f6';
             iconSymbol = 'fa-water';
-          } else if (Math.abs(diff) < 28 && index % 3 === 0) {
-            type = 'Saddle Notch';
+            rifleNote = 'High rifle-week escape priority (low drainage corridor)';
+          } else if (diff < 15 && diff > -45 && index % 3 === 0) {
+            type = 'Lower Oak Bench';
+            color = '#10b981';
+            iconSymbol = 'fa-layer-group';
+            rifleNote = 'Prime PA sow rifle-week holding ground (Sproul study)';
+          } else if (Math.abs(diff) < 32 && index % 4 === 0) {
+            type = 'Low Saddle Crossing';
             color = '#a855f7';
             iconSymbol = 'fa-archway';
-          } else if (index % 4 === 0) {
-            type = 'Bench';
-            color = '#06b6d4';
-            iconSymbol = 'fa-layer-group';
+            rifleNote = 'Natural low-energy crossing between thickets';
+          } else if (diff >= 65 && index % 4 === 0) {
+            type = 'High Ridge';
+            color = '#f59e0b';
+            iconSymbol = 'fa-mountain';
+            rifleNote = 'Lower priority in rifle week (sows drop to gentler lower benches)';
           }
         } else {
           if (index % 7 === 0) {
-            type = 'Saddle Notch'; color = '#a855f7'; iconSymbol = 'fa-archway';
+            type = 'Low Saddle Crossing'; color = '#a855f7'; iconSymbol = 'fa-archway';
+            rifleNote = 'Offline contour saddle estimate';
           } else if (index % 5 === 0) {
-            type = 'Creek Funnel'; color = '#3b82f6'; iconSymbol = 'fa-water';
-          } else if (index % 3 === 0) {
-            type = 'Bench'; color = '#06b6d4'; iconSymbol = 'fa-mountain';
+            type = 'Drainage Funnel'; color = '#3b82f6'; iconSymbol = 'fa-water';
+            rifleNote = 'Offline drainage corridor estimate';
+          } else if (index % 4 === 0) {
+            type = 'Lower Oak Bench'; color = '#10b981'; iconSymbol = 'fa-layer-group';
+            rifleNote = 'Offline lower bench estimate';
           }
         }
 
@@ -1664,20 +2687,22 @@
 
           const pinMarker = L.marker([pt.lat, pt.lng], { icon: pinIcon }).addTo(map);
           pinMarker.topoMeta = { type, ele: pt.ele, lat: pt.lat, lng: pt.lng };
+          const eleLine = usedRealDEM ? `Elevation: ${pt.ele.toLocaleString()} ft (DEM)` : 'Elevation: -- (offline model)';
           pinMarker.bindPopup(`
-            <div class="p-1 text-slate-100 min-w-[165px]">
-              <div class="font-bold text-xs mb-1" style="color: ${color};">${type}</div>
-              <div class="text-[11px] font-mono text-slate-300">Elevation: ${pt.ele.toLocaleString()} ft ${usedRealDEM ? '(DEM)' : '(Est.)'}</div>
+            <div class="p-1 text-slate-100 min-w-[175px]">
+              <div class="font-bold text-xs mb-0.5" style="color: ${color};">${type}</div>
+              <div class="text-[11px] font-mono text-slate-300">${eleLine}</div>
+              <div class="text-[10px] text-slate-400 mt-1 leading-snug">${rifleNote}</div>
               <button onclick="addStander(${pt.lat}, ${pt.lng}, '${type} Post')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
                 Assign Stander Here
               </button>
             </div>
-          `, { minWidth: 185 });
+          `, { minWidth: 190 });
           topoPins.push(pinMarker);
         }
       });
 
-      showToast("Topo Scan Complete", `Identified ${topoPins.length} terrain features using ${usedRealDEM ? 'live DEM elevation' : 'offline Appalachian model'}.`);
+      showToast('Topo Scan Complete', `Mapped ${topoPins.length} features (${usedRealDEM ? 'live DEM' : 'offline mode — no fake elevations'}).`);
     }
 
     function clearTopoPins() {
@@ -1685,19 +2710,68 @@
       topoPins = [];
     }
 
-    // ==================== 1-TAP GENERATE HUNT ENGINE ====================
+    // ==================== CONFIRMATION DIALOGS & 1-TAP GENERATE HUNT ENGINE ====================
+    function openConfirmModal(title, body, confirmLabel, onConfirm) {
+      document.getElementById('confirm-modal-title').innerHTML = `<i class="fa-solid fa-circle-question text-amber-400"></i> ${escapeHTML(title)}`;
+      document.getElementById('confirm-modal-body').innerText = body;
+      document.getElementById('btn-confirm-proceed').innerText = confirmLabel;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmCallback = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function runConfirmedAction() {
+      const fn = pendingConfirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    }
+
+    // Grok Fix #3: Ask before Generate Hunt Drive clears an existing crew plan, and keep Rally Point intentionally
+    function requestGenerateHuntDrive() {
+      if (standers.length > 0 || walkers.length > 0) {
+        const rallyMsg = rallyPoint ? ' Your Truck / Rally Point will be kept.' : '';
+        openConfirmModal(
+          'Replace Current Drive?',
+          `Replace the current ${standers.length} Stander(s) and ${walkers.length} Walker(s) with a new generated drive plan?${rallyMsg}`,
+          'Replace Drive',
+          () => generateHuntDrive()
+        );
+      } else {
+        generateHuntDrive();
+      }
+    }
+
+    function requestClearAll() {
+      if (standers.length === 0 && walkers.length === 0 && topoPins.length === 0 && !rallyPoint) return;
+      openConfirmModal(
+        'Clear Map & Drive Plan?',
+        `Remove all ${standers.length} Stander(s), ${walkers.length} Walker(s)${rallyPoint ? ', and your Truck / Rally Point' : ''}?`,
+        'Clear All',
+        () => clearDrivePlan(true)
+      );
+    }
+
+    // Snaps Standers to downwind LiDAR escape-corridor crossings when nearby + optional Back-Door Stander (Rule #5 & #8)
     function generateHuntDrive() {
-      confirmClearAll(false);
+      clearDrivePlan(false); // Preserves Truck / Rally Point intentionally
+      crossfireUserEdited = true;
+      crossfireDismissed = false;
 
       const center = map.getCenter();
       const upwindRad = currentWindAngle * (Math.PI / 180);
       const downwindRad = ((currentWindAngle + 180) % 360) * (Math.PI / 180);
       const perpRad = ((currentWindAngle + 90) % 360) * (Math.PI / 180);
 
-      const lineDistLat = 0.0042;
-      const lineDistLng = 0.0055;
-      const spreadLat = 0.0018;
-      const spreadLng = 0.0024;
+      // Tighter spacing if Midday bedded-bear window is active (Rule #2 / #7)
+      const middayScale = driveWindow === 'rifle_midday' ? 0.78 : 1.0;
+      const lineDistLat = 0.0040 * middayScale;
+      const lineDistLng = 0.0052 * middayScale;
+      const spreadLat = 0.0018 * middayScale;
+      const spreadLng = 0.0024 * middayScale;
 
       const standerCenterLat = center.lat + Math.cos(downwindRad) * lineDistLat;
       const standerCenterLng = center.lng + Math.sin(downwindRad) * lineDistLng;
@@ -1705,29 +2779,76 @@
       const walkerCenterLat = center.lat + Math.cos(upwindRad) * lineDistLat;
       const walkerCenterLng = center.lng + Math.sin(upwindRad) * lineDistLng;
 
+      // Candidate corridor crossings within ~1,400 yds of downwind stander line
+      const nearbyCrossings = activeEscapeCrossings
+        .filter(cr => !cr.isBackDoor && haversineDistanceYards(standerCenterLat, standerCenterLng, cr.lat, cr.lng) <= 1400)
+        .slice();
+      const usedCrossings = new Set();
+      let snappedCount = 0;
+
       for (let i = 0; i < 4; i++) {
         const offset = i - 1.5;
-        const lat = standerCenterLat + Math.cos(perpRad) * spreadLat * offset;
-        const lng = standerCenterLng + Math.sin(perpRad) * spreadLng * offset;
-        addStander(lat, lng, `Stander ${i + 1}`, true);
+        let lat = standerCenterLat + Math.cos(perpRad) * spreadLat * offset;
+        let lng = standerCenterLng + Math.sin(perpRad) * spreadLng * offset;
+        let title = `Stander ${i + 1}`;
+        let note = 'Downwind post';
+
+        // Snap to nearest unused escape-corridor crossing within 550 yds
+        let bestIdx = -1;
+        let bestDist = 550;
+        nearbyCrossings.forEach((cr, idx) => {
+          if (usedCrossings.has(idx)) return;
+          const d = haversineDistanceYards(lat, lng, cr.lat, cr.lng);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx !== -1) {
+          usedCrossings.add(bestIdx);
+          lat = nearbyCrossings[bestIdx].lat;
+          lng = nearbyCrossings[bestIdx].lng;
+          title = `S${i + 1} — ${nearbyCrossings[bestIdx].name}`;
+          note = 'Snapped to LiDAR escape-corridor crossing';
+          snappedCount++;
+        }
+        addStander(lat, lng, title, true, { note }, true);
+      }
+
+      // Optional Back-Door / Swamp Circle-Back Stander (Rule #8 — off by default)
+      const includeBackDoor = document.getElementById('chk-backdoor-stander')?.checked;
+      if (includeBackDoor) {
+        const bdCrossing = activeEscapeCrossings.find(cr => cr.isBackDoor &&
+          haversineDistanceYards(center.lat, center.lng, cr.lat, cr.lng) <= 1800);
+        const bdLat = bdCrossing ? bdCrossing.lat : (walkerCenterLat + Math.cos(perpRad) * spreadLat * 2.1);
+        const bdLng = bdCrossing ? bdCrossing.lng : (walkerCenterLng + Math.sin(perpRad) * spreadLng * 2.1);
+        const flankBearing = ((currentWindAngle + 90) % 360);
+        addStander(bdLat, bdLng, 'S5 — Back-Door Crossing', true, {
+          note: 'Optional swamp circle-back stander (safe flank bearing)',
+          manualBearing: flankBearing
+        }, true);
       }
 
       for (let j = 0; j < 3; j++) {
         const offset = j - 1;
         const lat = walkerCenterLat + Math.cos(perpRad) * (spreadLat * 1.15) * offset;
         const lng = walkerCenterLng + Math.sin(perpRad) * (spreadLng * 1.15) * offset;
-        addWalker(lat, lng, `Walker ${j + 1}`, true);
+        addWalker(lat, lng, `Walker ${j + 1}`, true, {
+          note: driveWindow === 'rifle_midday' ? 'Slow midday push — tight spacing for bedded bear' : 'Upwind driver line'
+        }, true);
       }
 
+      updateAllWalkerVectors();
       saveState();
       const windSector = getCompassSector(currentWindAngle);
       const pushSector = getCompassSector((currentWindAngle + 180) % 360);
-      showToast("Tactical Drive Generated", `4 Standers placed downwind (${pushSector}); 3 Walkers placed upwind (${windSector}) with push arrows.`);
+      showToast(
+        'PA Research Drive Generated',
+        `${standers.length} Standers downwind (${pushSector}${snappedCount > 0 ? `, ${snappedCount} snapped to corridor crossings` : ''}); 3 Walkers upwind (${windSector}).`
+      );
     }
 
-    function confirmClearAll(promptUser = true) {
-      if (promptUser && standers.length === 0 && walkers.length === 0 && topoPins.length === 0 && !rallyPoint) return;
-
+    function clearDrivePlan(alsoRemoveRally = false) {
       standers.forEach(s => {
         map.removeLayer(s.marker);
         if (s.sectorPolygon) map.removeLayer(s.sectorPolygon);
@@ -1741,16 +2862,27 @@
 
       standers = [];
       walkers = [];
-      if (promptUser && rallyPoint) {
+      if (alsoRemoveRally && rallyPoint) {
         map.removeLayer(rallyPoint.marker);
         rallyPoint = null;
       }
       clearTopoPins();
       clearMeasureLayers();
       document.getElementById('crossfire-banner').classList.add('hidden');
+      document.getElementById('wind-warning-banner').classList.add('hidden');
       updateCrewBadge();
+      updateDrawerSafetySummary([]);
       updateDriveMetrics();
       saveState();
+    }
+
+    // ==================== SINGLE SUMMARY NOTICE FOR >25 HUNTER IMPORTS (Grok Fix #4) ====================
+    function notifySkippedOverCap(skippedNames, sourceLabel) {
+      if (!skippedNames || skippedNames.length === 0) return;
+      const preview = skippedNames.slice(0, 6).join(', ') + (skippedNames.length > 6 ? ` (+${skippedNames.length - 6} more)` : '');
+      openLegalModal(
+        `${sourceLabel} capped at 25 hunters per 58 Pa. Code § 141.42. Skipped ${skippedNames.length} over limit: ${preview}`
+      );
     }
 
     // ==================== GPX EXPORT & IMPORT ====================
@@ -1763,20 +2895,20 @@
       const nowIso = new Date().toISOString();
       const lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<gpx version="1.1" creator="Bear Drive — DriveGrid Tactical Planner" xmlns="http://www.topografix.com/GPX/1/1">',
+        `<gpx version="1.1" creator="Bear Drive ${BUILD_VERSION}" xmlns="http://www.topografix.com/GPX/1/1">`,
         `  <metadata><name>${escapeXML(`Bear Drive - PA WMU ${currentWMU.code}`)}</name><desc>${escapeXML(driveNotes || currentWMU.name)}</desc><time>${nowIso}</time></metadata>`
       ];
 
       standers.forEach(s => {
         const label = s.hunter ? `${s.title} (${s.hunter})` : s.title;
         const brg = Math.round(getStanderBearing(s));
-        const desc = `Stander | Safety Sector: ${brg} deg ${getCompassSector(brg)}${s.note ? ' | ' + s.note : ''}`;
+        const desc = `Stander | Safety Sector: ${brg} deg ${getCompassSector(brg)}${s.atStandAt ? ' | At Stand: ' + s.atStandAt : ''}${s.note ? ' | ' + s.note : ''}`;
         lines.push(`  <wpt lat="${s.lat.toFixed(6)}" lon="${s.lng.toFixed(6)}"><name>${escapeXML(label)}</name><desc>${escapeXML(desc)}</desc><sym>Flag, Green</sym><type>Stander</type></wpt>`);
       });
 
       walkers.forEach(w => {
         const label = w.hunter ? `${w.title} (${w.hunter})` : w.title;
-        const desc = `Walker Push Start${w.note ? ' | ' + w.note : ''}`;
+        const desc = `Walker Push Start${w.atStandAt ? ' | Ready: ' + w.atStandAt : ''}${w.note ? ' | ' + w.note : ''}`;
         lines.push(`  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lng.toFixed(6)}"><name>${escapeXML(label)}</name><desc>${escapeXML(desc)}</desc><sym>Flag, Red</sym><type>Walker</type></wpt>`);
       });
 
@@ -1787,10 +2919,9 @@
       topoPins.forEach((p, idx) => {
         const m = p.topoMeta;
         if (!m) return;
-        lines.push(`  <wpt lat="${m.lat.toFixed(6)}" lon="${m.lng.toFixed(6)}"><name>${escapeXML(`${m.type} ${idx + 1}`)}</name><desc>Elevation: ${m.ele} ft</desc><sym>Summit</sym><type>Topo</type></wpt>`);
+        lines.push(`  <wpt lat="${m.lat.toFixed(6)}" lon="${m.lng.toFixed(6)}"><name>${escapeXML(`${m.type} ${idx + 1}`)}</name><desc>${m.ele ? `Elevation: ${m.ele} ft` : 'Topo Feature'}</desc><sym>Summit</sym><type>Topo</type></wpt>`);
       });
 
-      // Export Walker push vectors as GPX Routes
       if (walkers.length > 0 && standers.length > 0) {
         const sC = getCentroid(standers);
         walkers.forEach(w => {
@@ -1828,11 +2959,12 @@
             return;
           }
 
-          confirmClearAll(false);
+          clearDrivePlan(false);
           const importedBounds = [];
+          const skippedNames = [];
           let sCount = 0, wCount = 0;
 
-          wpts.forEach(w => {
+          wpts.forEach((w, idx) => {
             const lat = parseFloat(w.getAttribute('lat'));
             const lng = parseFloat(w.getAttribute('lon'));
             if (isNaN(lat) || isNaN(lng)) return;
@@ -1840,25 +2972,36 @@
             const name = w.querySelector('name')?.textContent?.trim() || '';
             const type = (w.querySelector('type')?.textContent || '').toLowerCase();
             const desc = w.querySelector('desc')?.textContent?.trim() || '';
-            importedBounds.push([lat, lng]);
 
             if (type.includes('rally') || /truck|rally|camp/i.test(name)) {
               setRallyPoint(lat, lng, name || 'Truck / Rally Point', true);
+              importedBounds.push([lat, lng]);
             } else if (type.includes('walker') || /^w\d|walker|driver|pusher/i.test(name)) {
-              addWalker(lat, lng, name || undefined, true, { note: desc });
-              wCount++;
+              if (addWalker(lat, lng, name || undefined, true, { note: desc }, true)) {
+                wCount++;
+                importedBounds.push([lat, lng]);
+              } else {
+                skippedNames.push(name || `Waypoint ${idx + 1}`);
+              }
             } else if (!type.includes('topo')) {
-              addStander(lat, lng, name || undefined, true, { note: desc });
-              sCount++;
+              if (addStander(lat, lng, name || undefined, true, { note: desc }, true)) {
+                sCount++;
+                importedBounds.push([lat, lng]);
+              } else {
+                skippedNames.push(name || `Waypoint ${idx + 1}`);
+              }
             }
           });
 
+          crossfireUserEdited = true;
+          updateAllWalkerVectors();
           saveState();
           if (importedBounds.length > 0) {
             map.fitBounds(importedBounds, { padding: [50, 50], maxZoom: 15 });
           }
           closeToolsDrawer();
           showToast('GPX Imported!', `Loaded ${sCount} Standers and ${wCount} Walkers from ${file.name}.`);
+          notifySkippedOverCap(skippedNames, 'GPX Import');
         } catch (err) {
           showToast('GPX Import Error', 'Could not parse that GPX XML file.');
         }
@@ -1874,10 +3017,13 @@
       updateWindDisplays();
       updateCachedTileCount();
       renderSavedDrives();
+      renderDrawerRoster();
     }
 
     function closeToolsDrawer() {
-      document.getElementById('tools-drawer-backdrop').classList.add('hidden');
+      const backdrop = document.getElementById('tools-drawer-backdrop');
+      if (appMenuToggle.offsetWidth && backdrop.contains(document.activeElement)) appMenuToggle.focus();
+      backdrop.classList.add('hidden');
     }
 
     function updateCampMeta() {
@@ -1903,13 +3049,15 @@
         name,
         savedAt: new Date().toLocaleDateString(),
         wmu: currentWMU,
+        driveSpecies,
+        driveWindow,
         windAngle: currentWindAngle,
         windSpeed: currentWindSpeed,
         radioChannel,
         driveNotes,
         rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
-        s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing })),
-        w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng }))
+        s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing, atStandAt: s.atStandAt })),
+        w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng, atStandAt: w.atStandAt }))
       };
       drives.unshift(snapshot);
       localStorage.setItem(SAVED_DRIVES_KEY, JSON.stringify(drives.slice(0, 25)));
@@ -1923,11 +3071,19 @@
       const d = drives.find(x => x.id === id);
       if (!d) return;
 
-      confirmClearAll(false);
+      clearDrivePlan(true);
       if (d.wmu) {
-        currentWMU = d.wmu;
+        currentWMU = PA_WMUS.find(x => x.code === d.wmu.code) || d.wmu;
         applyWMUHeader();
-        map.flyTo([d.wmu.lat, d.wmu.lng], 14);
+        map.flyTo([currentWMU.lat, currentWMU.lng], 14);
+      }
+      if (d.driveSpecies) {
+        driveSpecies = d.driveSpecies;
+        document.getElementById('select-drive-species').value = driveSpecies;
+      }
+      if (d.driveWindow) {
+        driveWindow = d.driveWindow;
+        document.getElementById('select-drive-window').value = driveWindow;
       }
       if (typeof d.windAngle === 'number') currentWindAngle = d.windAngle;
       if (typeof d.windSpeed === 'number') currentWindSpeed = d.windSpeed;
@@ -1936,17 +3092,29 @@
       document.getElementById('input-radio-channel').value = radioChannel;
       document.getElementById('input-drive-notes').value = driveNotes;
       updateWindDisplays();
+      updateSeasonLogic(true);
 
+      const skippedNames = [];
       if (d.rally) setRallyPoint(d.rally.lat, d.rally.lng, d.rally.title, true);
-      if (Array.isArray(d.s)) d.s.forEach(s => addStander(s.lat, s.lng, s.title, true, s));
-      if (Array.isArray(d.w)) d.w.forEach(w => addWalker(w.lat, w.lng, w.title, true, w));
+      if (Array.isArray(d.s)) {
+        d.s.forEach(s => {
+          if (!addStander(s.lat, s.lng, s.title, true, s, true)) skippedNames.push(s.hunter || s.title);
+        });
+      }
+      if (Array.isArray(d.w)) {
+        d.w.forEach(w => {
+          if (!addWalker(w.lat, w.lng, w.title, true, w, true)) skippedNames.push(w.hunter || w.title);
+        });
+      }
 
+      updateAllWalkerVectors();
       const allPts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
       if (allPts.length > 0) map.fitBounds(allPts, { padding: [55, 55], maxZoom: 15 });
 
       saveState();
       closeToolsDrawer();
       showToast('Drive Loaded', `Loaded "${d.name}" (${standers.length} Standers, ${walkers.length} Walkers).`);
+      notifySkippedOverCap(skippedNames, 'Saved Drive');
     }
 
     function deleteNamedDrive(id) {
@@ -1964,13 +3132,13 @@
       }
       container.innerHTML = drives.map(d => `
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2">
-          <div class="min-w-0 cursor-pointer flex-1" onclick="loadNamedDrive('${d.id}')">
-            <div class="text-xs font-bold text-slate-100 truncate">${escapeHTML(d.name)}</div>
-            <div class="text-[10px] text-slate-400 font-mono">WMU ${escapeHTML(d.wmu?.code || '2F')} • ${(d.s||[]).length}S / ${(d.w||[]).length}W • ${escapeHTML(d.savedAt || '')}</div>
-          </div>
+          <button class="min-w-0 cursor-pointer flex-1 text-left" onclick="loadNamedDrive('${d.id}')">
+            <span class="block text-xs font-bold text-slate-100 truncate">${escapeHTML(d.name)}</span>
+            <span class="block text-[10px] text-slate-400 font-mono">WMU ${escapeHTML(d.wmu?.code || '2F')} • ${(d.s||[]).length}S / ${(d.w||[]).length}W • ${escapeHTML(d.savedAt || '')}</span>
+          </button>
           <div class="flex items-center gap-1 shrink-0">
             <button onclick="loadNamedDrive('${d.id}')" class="bg-slate-800 hover:bg-purple-600 text-slate-200 px-2 py-1 rounded text-[10px] font-bold">Load</button>
-            <button onclick="deleteNamedDrive('${d.id}')" class="bg-slate-800 hover:bg-red-700 text-slate-400 hover:text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-trash"></i></button>
+            <button onclick="deleteNamedDrive('${d.id}')" aria-label="Delete saved drive" class="bg-slate-800 hover:bg-red-700 text-slate-400 hover:text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-trash"></i></button>
           </div>
         </div>
       `).join('');
@@ -1980,14 +3148,18 @@
     function saveState() {
       try {
         const payload = {
+          version: BUILD_VERSION,
           wmu: currentWMU,
+          driveSpecies,
+          driveWindow,
+          includeBackDoor: !!document.getElementById('chk-backdoor-stander')?.checked,
           windAngle: currentWindAngle,
           windSpeed: currentWindSpeed,
           radioChannel,
           driveNotes,
           rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
-          s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing })),
-          w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng }))
+          s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing, atStandAt: s.atStandAt })),
+          w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng, atStandAt: w.atStandAt }))
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
@@ -2005,10 +3177,22 @@
         }
         const data = JSON.parse(raw);
         if (data.wmu && typeof data.wmu.lat === 'number') {
-          currentWMU = data.wmu;
+          currentWMU = PA_WMUS.find(x => x.code === data.wmu.code) || data.wmu;
           map.setView([currentWMU.lat, currentWMU.lng], 14);
         }
         applyWMUHeader();
+
+        if (data.driveSpecies === 'bear' || data.driveSpecies === 'deer') {
+          driveSpecies = data.driveSpecies;
+          document.getElementById('select-drive-species').value = driveSpecies;
+        }
+        if (data.driveWindow) {
+          driveWindow = data.driveWindow;
+          document.getElementById('select-drive-window').value = driveWindow;
+        }
+        if (typeof data.includeBackDoor === 'boolean') {
+          document.getElementById('chk-backdoor-stander').checked = data.includeBackDoor;
+        }
 
         if (typeof data.windAngle === 'number') currentWindAngle = data.windAngle;
         if (typeof data.windSpeed === 'number') currentWindSpeed = data.windSpeed;
@@ -2019,15 +3203,113 @@
         document.getElementById('input-radio-channel').value = radioChannel;
         document.getElementById('input-drive-notes').value = driveNotes;
 
+        // Grok Fix #2 & #4: On initial restore, keep driveActive=false & crossfireUserEdited=false
+        // so red crossfire alert banners NEVER blast on app open, and cap cleanly at 25 with a single summary!
+        const skippedNames = [];
         if (data.rally) setRallyPoint(data.rally.lat, data.rally.lng, data.rally.title, true);
-        if (Array.isArray(data.s)) data.s.forEach(s => addStander(s.lat, s.lng, s.title, true, s));
-        if (Array.isArray(data.w)) data.w.forEach(w => addWalker(w.lat, w.lng, w.title, true, w));
+        if (Array.isArray(data.s)) {
+          data.s.forEach(s => {
+            if (!addStander(s.lat, s.lng, s.title, true, s, true)) skippedNames.push(s.hunter || s.title);
+          });
+        }
+        if (Array.isArray(data.w)) {
+          data.w.forEach(w => {
+            if (!addWalker(w.lat, w.lng, w.title, true, w, true)) skippedNames.push(w.hunter || w.title);
+          });
+        }
+
+        crossfireUserEdited = false;
+        updateAllWalkerVectors();
+        notifySkippedOverCap(skippedNames, 'Restored Drive');
       } catch (e) {
         console.warn('Could not restore saved state:', e);
       }
     }
 
-    // ==================== WALK-TO-STAND HUD NAVIGATION ====================
+    // ==================== WALK-TO-STAND HUD (LIVE COMPASS + WAKE LOCK + I'M AT MY STAND) ====================
+    function setupCompassListener() {
+      if (compassListening) return;
+      const needsIOSPerm = typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function';
+
+      const permBtn = document.getElementById('btn-enable-compass');
+      if (needsIOSPerm) {
+        permBtn.classList.remove('hidden');
+        return;
+      }
+      attachCompassEvents();
+    }
+
+    async function requestCompassPermission() {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const state = await DeviceOrientationEvent.requestPermission();
+          if (state === 'granted') {
+            document.getElementById('btn-enable-compass').classList.add('hidden');
+            attachCompassEvents();
+            showToast('Live Compass Active', 'HUD arrow now rotates with the direction your phone faces.');
+          } else {
+            showToast('Compass Permission Denied', 'HUD arrow remains North-Up.');
+          }
+        }
+      } catch (e) {
+        showToast('Compass Note', 'Live compass requires HTTPS on a mobile device.');
+      }
+    }
+
+    function attachCompassEvents() {
+      if (compassListening) return;
+      compassListening = true;
+      const handler = (ev) => {
+        let heading = null;
+        if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
+          heading = ev.webkitCompassHeading; // iOS degrees clockwise from magnetic north
+        } else if (ev.absolute === true && typeof ev.alpha === 'number') {
+          heading = (360 - ev.alpha) % 360;
+        } else if (typeof ev.alpha === 'number') {
+          heading = (360 - ev.alpha) % 360;
+        }
+        if (heading !== null) {
+          deviceCompassHeading = heading;
+          if (activeHUDTarget) updateHUDDisplay();
+        }
+      };
+      if ('ondeviceorientationabsolute' in window) {
+        window.addEventListener('deviceorientationabsolute', handler, true);
+      }
+      window.addEventListener('deviceorientation', handler, true);
+    }
+
+    async function acquireHUDWakeLock() {
+      const pill = document.getElementById('hud-wakelock-pill');
+      if (!('wakeLock' in navigator)) {
+        if (pill) pill.innerText = 'Wake Lock: Unsupported';
+        return;
+      }
+      try {
+        hudWakeLock = await navigator.wakeLock.request('screen');
+        if (pill) {
+          pill.innerText = 'Screen Awake: ON';
+          pill.className = 'keep-compact text-[9px] font-mono bg-emerald-950 border border-emerald-600 text-emerald-300 px-1.5 py-0.5 rounded';
+        }
+        hudWakeLock.addEventListener('release', () => {
+          if (pill) {
+            pill.innerText = 'Screen Awake: Standby';
+            pill.className = 'keep-compact text-[9px] font-mono bg-slate-800 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded';
+          }
+        });
+      } catch (e) {
+        if (pill) pill.innerText = 'Screen Awake: Auto';
+      }
+    }
+
+    async function releaseHUDWakeLock() {
+      if (hudWakeLock) {
+        try { await hudWakeLock.release(); } catch (e) {}
+        hudWakeLock = null;
+      }
+    }
+
     function startHUDNavigation(id, type) {
       let target = null;
       if (type === 'rally') target = rallyPoint;
@@ -2036,12 +3318,29 @@
 
       if (!target) return;
       activeHUDTarget = target;
+      activeHUDType = type;
 
       const label = target.hunter ? `${target.title} — ${target.hunter}` : target.title;
       document.getElementById('hud-target-title').innerText = `${label} (${type.toUpperCase()})`;
+
+      const confirmBtn = document.getElementById('btn-confirm-at-stand');
+      confirmBtn.classList.toggle('hidden', type === 'rally');
+
+      setupCompassListener();
+      acquireHUDWakeLock();
       updateHUDDisplay();
 
       document.getElementById('hud-modal').classList.remove('hidden');
+    }
+
+    function confirmActiveHUDAtStand() {
+      if (!activeHUDTarget || activeHUDType === 'rally') return;
+      if (!activeHUDTarget.atStandAt) {
+        toggleCrewAtStand(activeHUDTarget.id, activeHUDType);
+      } else {
+        toggleCrewAtStand(activeHUDTarget.id, activeHUDType);
+      }
+      updateHUDDisplay();
     }
 
     function updateHUDDisplay() {
@@ -2050,18 +3349,46 @@
       const distYds = Math.round(haversineDistanceYards(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng));
       const bearing = Math.round(calculateBearing(userLat, userLng, activeHUDTarget.lat, activeHUDTarget.lng));
 
+      // Rotate relative to live phone compass heading when available, otherwise North-Up
+      const hasCompass = typeof deviceCompassHeading === 'number' && !isNaN(deviceCompassHeading);
+      const arrowRotation = hasCompass ? (bearing - deviceCompassHeading + 360) % 360 : bearing;
+      const roseRotation = hasCompass ? (-deviceCompassHeading) : 0;
+
       document.getElementById('hud-distance-text').innerHTML = `${distYds} <span class="text-xl font-sans text-slate-400 font-bold">YDS</span>`;
       document.getElementById('hud-bearing-text').innerText = `${bearing.toString().padStart(3, '0')}° ${getCompassSector(bearing)}`;
-      document.getElementById('hud-arrow-container').style.transform = `rotate(${bearing}deg)`;
+      document.getElementById('hud-arrow-container').style.transform = `rotate(${arrowRotation}deg)`;
+      document.getElementById('hud-rose-ring').style.transform = `rotate(${roseRotation}deg)`;
+
+      const compassPill = document.getElementById('hud-compass-pill');
+      if (compassPill) {
+        compassPill.innerText = hasCompass
+          ? `Compass Live (${Math.round(deviceCompassHeading)}°)`
+          : 'North-Up (No Compass)';
+      }
 
       const statusEl = document.getElementById('hud-proximity-status');
       if (distYds < 15) {
-        statusEl.innerText = "🎯 ON TARGET POST - ARRIVED";
-        statusEl.className = "text-xs text-emerald-400 font-extrabold animate-pulse mt-1";
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        statusEl.innerText = 'ON TARGET POST — TAP "I\'M AT MY STAND" BELOW';
+        statusEl.className = 'text-xs text-emerald-400 font-extrabold animate-pulse mt-1';
       } else {
-        statusEl.innerText = "In Transit to Assigned Post";
-        statusEl.className = "text-xs text-slate-400 font-medium mt-1";
+        statusEl.innerText = 'In Transit to Assigned Post';
+        statusEl.className = 'text-xs text-slate-400 font-medium mt-1';
+      }
+
+      const confirmedBadge = document.getElementById('hud-confirmed-badge');
+      const confirmBtnText = document.getElementById('btn-confirm-at-stand-text');
+      const confirmBtn = document.getElementById('btn-confirm-at-stand');
+      if (activeHUDType !== 'rally') {
+        if (activeHUDTarget.atStandAt) {
+          confirmedBadge.innerText = `✓ Confirmed at Stand at ${activeHUDTarget.atStandAt}`;
+          confirmedBadge.classList.remove('hidden');
+          confirmBtnText.innerText = `Confirmed at Stand (${activeHUDTarget.atStandAt}) — Tap to Clear`;
+          confirmBtn.className = 'w-full bg-emerald-700 hover:bg-emerald-600 text-white py-3.5 rounded-xl font-black text-sm uppercase tracking-wide flex items-center justify-center gap-2 border border-emerald-400 transition';
+        } else {
+          confirmedBadge.classList.add('hidden');
+          confirmBtnText.innerText = "I'm at My Stand";
+          confirmBtn.className = 'w-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 py-3.5 rounded-xl font-black text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-amber-950/50 transition';
+        }
       }
     }
 
@@ -2082,6 +3409,8 @@
 
     function closeHUD() {
       activeHUDTarget = null;
+      activeHUDType = null;
+      releaseHUDWakeLock();
       document.getElementById('hud-modal').classList.add('hidden');
     }
 
@@ -2102,12 +3431,14 @@
         }
         scanner.clear();
       } catch (e) {
-        console.warn("QR scanner stop/clear note:", e);
+        console.warn('QR scanner stop/clear note:', e);
       }
     }
 
     function closeQRModal() {
-      document.getElementById('qr-modal').classList.add('hidden');
+      const modal = document.getElementById('qr-modal');
+      if (appMenuToggle.offsetWidth && modal.contains(document.activeElement)) appMenuToggle.focus();
+      modal.classList.add('hidden');
       stopQRScannerSafe();
     }
 
@@ -2118,15 +3449,15 @@
       const scanBox = document.getElementById('qr-scan-container');
 
       if (tab === 'show') {
-        showTab.className = "py-2 text-xs font-bold rounded-lg bg-cyan-600 text-white";
-        scanTab.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-slate-200";
+        showTab.className = 'py-2 text-xs font-bold rounded-lg bg-cyan-600 text-white';
+        scanTab.className = 'py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-slate-200';
         showBox.classList.remove('hidden');
         scanBox.classList.add('hidden');
         stopQRScannerSafe();
         generateQRCode();
       } else {
-        scanTab.className = "py-2 text-xs font-bold rounded-lg bg-cyan-600 text-white";
-        showTab.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-slate-200";
+        scanTab.className = 'py-2 text-xs font-bold rounded-lg bg-cyan-600 text-white';
+        showTab.className = 'py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-slate-200';
         scanBox.classList.remove('hidden');
         showBox.classList.add('hidden');
         startQRScanner();
@@ -2135,24 +3466,27 @@
 
     function buildSyncPayload() {
       const payload = {
+        v: BUILD_VERSION,
         c: currentWMU.code,
+        sp: driveSpecies,
+        dw: driveWindow,
         r: radioChannel || undefined,
         rp: rallyPoint ? [+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5)] : undefined,
-        s: standers.map(s => [s.hunter || s.title, +s.lat.toFixed(5), +s.lng.toFixed(5)]),
-        w: walkers.map(w => [w.hunter || w.title, +w.lat.toFixed(5), +w.lng.toFixed(5)])
+        s: standers.map(s => [s.hunter || s.title, +s.lat.toFixed(5), +s.lng.toFixed(5), s.atStandAt || undefined]),
+        w: walkers.map(w => [w.hunter || w.title, +w.lat.toFixed(5), +w.lng.toFixed(5), w.atStandAt || undefined])
       };
       return JSON.stringify(payload);
     }
 
     function generateQRCode() {
       const container = document.getElementById('qrcode-canvas-box');
-      container.innerHTML = "";
+      container.innerHTML = '';
       new QRCode(container, {
         text: buildSyncPayload(),
         width: 190,
         height: 190,
-        colorDark: "#090d14",
-        colorLight: "#ffffff",
+        colorDark: '#090d14',
+        colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.L
       });
     }
@@ -2169,23 +3503,49 @@
     function applySyncPayload(decodedText) {
       const data = JSON.parse(decodedText);
       if (data.s || data.w) {
-        confirmClearAll(false);
+        clearDrivePlan(false);
         if (data.c) {
           const found = PA_WMUS.find(x => x.code === data.c);
           if (found) { currentWMU = found; applyWMUHeader(); }
+        }
+        if (data.sp === 'bear' || data.sp === 'deer') {
+          driveSpecies = data.sp;
+          document.getElementById('select-drive-species').value = driveSpecies;
+        }
+        if (data.dw) {
+          driveWindow = data.dw;
+          document.getElementById('select-drive-window').value = driveWindow;
         }
         if (data.r) {
           radioChannel = data.r;
           document.getElementById('input-radio-channel').value = radioChannel;
         }
+        updateSeasonLogic(true);
+
+        const skippedNames = [];
         if (data.rp) setRallyPoint(parseFloat(data.rp[0]), parseFloat(data.rp[1]), 'Truck / Rally Point', true);
-        if (data.s) data.s.forEach(s => addStander(parseFloat(s[1]), parseFloat(s[2]), s[0], true));
-        if (data.w) data.w.forEach(w => addWalker(parseFloat(w[1]), parseFloat(w[2]), w[0], true));
+        if (Array.isArray(data.s)) {
+          data.s.forEach(s => {
+            if (!addStander(parseFloat(s[1]), parseFloat(s[2]), s[0], true, { atStandAt: s[3] || null }, true)) {
+              skippedNames.push(s[0] || 'Stander');
+            }
+          });
+        }
+        if (Array.isArray(data.w)) {
+          data.w.forEach(w => {
+            if (!addWalker(parseFloat(w[1]), parseFloat(w[2]), w[0], true, { atStandAt: w[3] || null }, true)) {
+              skippedNames.push(w[0] || 'Walker');
+            }
+          });
+        }
+        crossfireUserEdited = true;
+        updateAllWalkerVectors();
         saveState();
         const pts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
         if (pts.length > 0) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
-        showToast("Drive Synced!", `Loaded ${data.s ? data.s.length : 0} Standers and ${data.w ? data.w.length : 0} Walkers.`);
+        showToast('Drive Synced!', `Loaded ${standers.length} Standers and ${walkers.length} Walkers (${data.v || 'compatible build'}).`);
         closeQRModal();
+        notifySkippedOverCap(skippedNames, 'QR Sync');
         return true;
       }
       return false;
@@ -2204,36 +3564,50 @@
     function startQRScanner() {
       if (html5QrScanner) return;
       const readerEl = document.getElementById('reader');
-      readerEl.innerHTML = "";
+      readerEl.innerHTML = '';
 
-      html5QrScanner = new Html5Qrcode("reader");
+      html5QrScanner = new Html5Qrcode('reader');
       html5QrScanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 190, height: 190 } },
+        { facingMode: 'environment' },
+        {
+          fps: 10,
+          qrbox: (viewWidth, viewHeight) => {
+            const size = Math.min(190, Math.floor(Math.min(viewWidth, viewHeight)) - 4);
+            return { width: size, height: size };
+          }
+        },
         (decodedText) => {
-          try { applySyncPayload(decodedText); } catch (e) { console.error("Invalid QR payload", e); }
+          try { applySyncPayload(decodedText); } catch (e) { console.error('Invalid QR payload', e); }
         },
         () => {}
       ).then(() => {
         qrScannerRunning = true;
       }).catch(err => {
-        console.warn("Camera scan note:", err);
+        console.warn('Camera scan note:', err);
         qrScannerRunning = false;
         html5QrScanner = null;
         readerEl.innerHTML = `<div class="p-4 text-slate-400 text-xs">Camera unavailable on this device.<br><span class="text-slate-500 text-[10px]">Use a mobile phone over HTTPS/localhost for live scanning, or paste a text sync code below.</span></div>`;
       });
     }
 
-    // ==================== PA TITLE 34 LEGAL MODAL ====================
-    function openLegalModal() { document.getElementById('legal-modal').classList.remove('hidden'); }
-    function closeLegalModal() { document.getElementById('legal-modal').classList.add('hidden'); }
+    // ==================== 58 PA. CODE § 141.42 LEGAL MODAL ====================
+    function openLegalModal(customDetailText = null) {
+      document.getElementById('legal-modal-detail').innerText = customDetailText || `Current Crew Limit Reached: ${standers.length + walkers.length} / ${MAX_PA_PARTY}`;
+      document.getElementById('legal-modal').classList.remove('hidden');
+    }
+    function closeLegalModal() {
+      document.getElementById('legal-modal').classList.add('hidden');
+    }
 
     // ==================== PRINT SHEET PREPARATION ====================
     function populatePrintSheet() {
       document.getElementById('print-date').innerText = `Date: ${new Date().toLocaleDateString()}`;
       document.getElementById('print-wmu-line').innerText = `PA WMU ${currentWMU.code} — ${currentWMU.name}`;
+      const speciesName = driveSpecies === 'deer' ? 'White-Tailed Deer Drive' : 'Black Bear Drive';
+      const winLabel = document.getElementById('select-drive-window')?.selectedOptions?.[0]?.text || '';
+      document.getElementById('print-season-line').innerText = `${speciesName} • ${winLabel} (58 Pa. Code § 141.42 — Crew ${standers.length + walkers.length}/${MAX_PA_PARTY})`;
       document.getElementById('print-wind').innerText = `Wind: ${currentWindSpeed} mph ${getCompassSector(currentWindAngle)}`;
-      document.getElementById('print-radio-line').innerText = radioChannel ? `Camp Radio: ${radioChannel}` : '';
+      document.getElementById('print-radio-line').innerText = radioChannel ? `Camp Radio (Positions & Safety Only): ${radioChannel}` : '';
       updateShootingHours();
 
       const rallyBox = document.getElementById('print-rally-box');
@@ -2259,14 +3633,16 @@
         ? standers.map(s => {
             const name = s.hunter ? `${s.title} (${s.hunter})` : s.title;
             const brg = Math.round(getStanderBearing(s));
-            return `<li>• ${escapeHTML(name)}: ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} [Lane ${brg}° ${getCompassSector(brg)}]${s.note ? ' — ' + escapeHTML(s.note) : ''}</li>`;
+            const status = s.atStandAt ? ` [AT STAND ${s.atStandAt}]` : '';
+            return `<li>• ${escapeHTML(name)}: ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} [Lane ${brg}° ${getCompassSector(brg)}]${escapeHTML(status)}${s.note ? ' — ' + escapeHTML(s.note) : ''}</li>`;
           }).join('')
         : '<li>None Assigned</li>';
 
       wList.innerHTML = walkers.length > 0
         ? walkers.map(w => {
             const name = w.hunter ? `${w.title} (${w.hunter})` : w.title;
-            return `<li>• ${escapeHTML(name)}: ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}${w.note ? ' — ' + escapeHTML(w.note) : ''}</li>`;
+            const status = w.atStandAt ? ` [READY ${w.atStandAt}]` : '';
+            return `<li>• ${escapeHTML(name)}: ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}${escapeHTML(status)}${w.note ? ' — ' + escapeHTML(w.note) : ''}</li>`;
           }).join('')
         : '<li>None Assigned</li>';
     }

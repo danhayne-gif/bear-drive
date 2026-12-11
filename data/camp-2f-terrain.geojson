@@ -1,0 +1,157 @@
+{
+  "type": "FeatureCollection",
+  "name": "PA_WMU_2F_East_Hickory_Escape_Cover_And_Corridors",
+  "metadata": {
+    "wmu": "2F",
+    "area": "East Hickory Creek / Queen Creek Watershed (Allegheny National Forest)",
+    "sources": [
+      "PA LiDAR Bare-Earth DEM Drainage/Bench/Saddle Vectors (PASDA)",
+      "USGS NLCD Classes 42/43/52/90/95 (Hemlock, Mountain Laurel, Rhododendron & Woody Wetland)",
+      "PGC Sproul SF Adult Female Harvest-Week Ground Shift Rules"
+    ]
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cover-hemlock-swamp-1",
+        "layer": "cover",
+        "nlcdClass": 90,
+        "name": "East Hickory Hemlock & Rhododendron Swamp",
+        "coverType": "Swamp / Rhododendron (NLCD 90/42)",
+        "rifleWeekScore": 94,
+        "roadBuffer": "interior",
+        "slopeClass": "gentle-lower"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-79.3645, 41.5885],
+          [-79.3575, 41.5902],
+          [-79.3548, 41.5872],
+          [-79.3592, 41.5846],
+          [-79.3652, 41.5858],
+          [-79.3645, 41.5885]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cover-laurel-bench-2",
+        "layer": "cover",
+        "nlcdClass": 52,
+        "name": "Lower Oak & Mountain Laurel Bench",
+        "coverType": "Laurel / Mixed Oak Bench (NLCD 52/43)",
+        "rifleWeekScore": 91,
+        "roadBuffer": "interior",
+        "slopeClass": "gentle-bench"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-79.3535, 41.5896],
+          [-79.3458, 41.5910],
+          [-79.3442, 41.5874],
+          [-79.3508, 41.5855],
+          [-79.3535, 41.5896]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cover-headwater-thicket-3",
+        "layer": "cover",
+        "nlcdClass": 95,
+        "name": "Headwater Seep & Laurel Thicket",
+        "coverType": "Woody Wetland / Laurel Seep (NLCD 90/95)",
+        "rifleWeekScore": 88,
+        "roadBuffer": "interior",
+        "slopeClass": "gentle-drainage"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-79.3622, 41.5835],
+          [-79.3545, 41.5842],
+          [-79.3525, 41.5806],
+          [-79.3604, 41.5798],
+          [-79.3622, 41.5835]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-drainage-1",
+        "layer": "corridor",
+        "corridorType": "Drainage Funnel",
+        "name": "East Hickory Creek Bench-to-Swamp Drainage",
+        "evidence": "Moderate (Telemetry least-cost drainage connectivity)",
+        "rifleWeekScore": 93,
+        "crossings": [
+          { "name": "Lower Swamp Pinch Crossing", "lat": 41.5862, "lng": -79.3562 },
+          { "name": "Oak Bench Creek Crossing", "lat": 41.5878, "lng": -79.3515 }
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-79.3635, 41.5872],
+          [-79.3590, 41.5864],
+          [-79.3562, 41.5862],
+          [-79.3515, 41.5878],
+          [-79.3462, 41.5890]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-saddle-2",
+        "layer": "corridor",
+        "corridorType": "Low Saddle & Contour Bench",
+        "name": "South Hollow Low Saddle & Sidehill Bench",
+        "evidence": "Moderate (PA LiDAR contour bench / saddle vector)",
+        "rifleWeekScore": 89,
+        "crossings": [
+          { "name": "South Saddle Crossing", "lat": 41.5839, "lng": -79.3554 },
+          { "name": "Sidehill Oak Bench Crossing", "lat": 41.5848, "lng": -79.3492 }
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-79.3608, 41.5818],
+          [-79.3554, 41.5839],
+          [-79.3492, 41.5848],
+          [-79.3448, 41.5865]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-backdoor-3",
+        "layer": "corridor",
+        "corridorType": "Swamp Circle-Back Vector",
+        "name": "Upper Swamp Back-Door Escape Loop",
+        "evidence": "Weak-Moderate (Hound-chase swamp circle-back hint)",
+        "rifleWeekScore": 82,
+        "isBackDoor": true,
+        "crossings": [
+          { "name": "Swamp Back-Door Crossing", "lat": 41.5894, "lng": -79.3612 }
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-79.3585, 41.5868],
+          [-79.3612, 41.5894],
+          [-79.3648, 41.5906]
+        ]
+      }
+    }
+  ]
+}
