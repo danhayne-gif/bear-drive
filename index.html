@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — DriveGrid Tactical Planner (v2.2.2-pa-field)</title>
+  <title>Bear Drive — PA Statewide Tactical Planner (v2.4-pa-statewide)</title>
 
   <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
   <link rel="stylesheet" href="./vendor/tailwind.min.css">
@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="./vendor/css/solid.min.css">
   <script src="./vendor/qrcode.min.js"></script>
   <script src="./vendor/html5-qrcode.min.js"></script>
+  <script src="./js/wmu-registry.js"></script>
+  <script src="./js/pack-storage.js"></script>
 
   <style>
     /* Custom Scrollbar & Map Polish */
@@ -87,14 +89,18 @@
       body :is(.text-xs, .text-sm, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]):not(i):not(.keep-compact),
       #map .leaflet-control,
       #map .leaflet-popup-content {
-        font-size: 0.95rem;
+        font-size: 0.92rem;
         line-height: 1.25;
       }
 
-      :is(button, select, input[type="text"], textarea, #map .leaflet-bar a, #map .leaflet-control-layers-toggle,
+      :is(button:not(.keep-compact), select, input[type="text"], textarea, #map .leaflet-bar a, #map .leaflet-control-layers-toggle,
           #map .leaflet-control-layers label, #map .leaflet-popup-close-button, #map .leaflet-control-attribution a) {
         min-width: 44px;
         min-height: 44px;
+      }
+
+      button.keep-compact {
+        min-height: 36px;
       }
 
       :is(button, #map a):focus-visible {
@@ -109,34 +115,41 @@
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px 8px;
+        gap: 4px 6px;
+        padding: 6px 8px;
       }
       #app-header :is(.header-location, .header-location-info) { display: contents; }
       .header-brand-icon, #gps-status-pill, .header-status-separator { display: none; }
-      .header-title { grid-area: 1 / 1; }
-      .header-title > span { flex-shrink: 0; }
-      #btn-wmu-selector { flex-shrink: 1; text-align: left; padding-inline: 6px; }
+      .header-title { grid-area: 1 / 1; flex-wrap: nowrap; min-width: 0; gap: 4px; }
+      .header-title > span { flex-shrink: 0; font-size: 0.9rem; }
+      #btn-wmu-selector { flex-shrink: 0; text-align: left; padding: 2px 6px; min-height: 36px; min-width: 0; font-size: 0.72rem; }
       #header-wmu-badge { overflow-wrap: normal; }
       #btn-wmu-selector i { flex-shrink: 0; }
-      .header-actions { grid-area: 1 / 2; }
+      .header-actions { grid-area: 1 / 2; gap: 4px; }
+      #btn-toggle-drive { padding: 2px 6px; min-height: 36px; min-width: 0; font-size: 0.68rem; }
       #app-header .header-status {
         grid-area: 2 / 1 / auto / -1;
         justify-content: space-between;
-        gap: 6px;
-        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        flex-wrap: nowrap;
+        margin-top: 0;
+        overflow: hidden;
       }
-      #crew-badge { padding-inline: 4px; }
-      #wind-status-pill { padding-inline: 6px; }
+      #header-area-name { font-size: 0.78rem; min-width: 0; flex: 1 1 auto; }
+      #crew-badge { padding: 2px 5px; min-width: 48px; }
+      #wind-status-pill { padding: 2px 6px; min-height: 32px; min-width: 0; font-size: 0.72rem; white-space: nowrap; }
+      #offline-status-pill { padding: 2px 6px; min-height: 32px; min-width: 0; font-size: 0.68rem; white-space: nowrap; }
 
-      #app-menu-toggle { display: inline-flex; }
+      #app-menu-toggle { display: inline-flex; min-width: 40px; min-height: 40px; }
       #app-menu-toggle[aria-expanded="true"] .menu-open-icon { display: none; }
       #app-menu-toggle[aria-expanded="true"] .menu-close-icon { display: inline-block; }
       #app-menu-toggle[aria-expanded="false"] + #app-navigation { display: none; }
       #app-navigation {
         position: absolute;
         top: calc(100% + 4px);
-        right: 12px;
-        width: min(19rem, calc(100% - 24px));
+        right: 10px;
+        width: min(19rem, calc(100% - 20px));
         max-height: calc(100vh - 7rem);
         max-height: calc(100dvh - 7rem);
         overflow-y: auto;
@@ -152,15 +165,21 @@
       #app-navigation .mobile-menu-label { display: inline; }
       #app-navigation .desktop-tools-label { display: none; }
 
-      #app-bottom-bar { padding: 6px; }
+      #app-bottom-bar {
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      }
       #app-bottom-bar > div { gap: 4px; }
-      #app-bottom-bar button { padding: 4px 1px; }
-      #app-bottom-bar button span { line-height: 1.15; overflow-wrap: normal; }
+      #app-bottom-bar button { padding: 5px 2px; min-height: 50px; }
+      #app-bottom-bar button span { line-height: 1.1; overflow-wrap: normal; font-size: 0.72rem; }
+
+      @media (max-width: 440px) {
+        #build-version-badge { display: none; }
+      }
 
       #map-container { min-height: 0; container-type: size; isolation: isolate; }
       #map-notices {
         position: absolute;
-        inset: 12px 66px auto 12px;
+        inset: 8px 60px auto 8px;
         z-index: 1050;
         display: flex;
         flex-direction: column;
@@ -174,9 +193,32 @@
         max-width: 100%;
         pointer-events: auto;
       }
+      #wmu-pack-missing-banner {
+        padding: 6px 8px;
+        font-size: 0.74rem;
+        line-height: 1.25;
+      }
+      #wmu-pack-missing-banner span {
+        font-size: 0.74rem;
+        line-height: 1.25;
+      }
+      #crossfire-banner {
+        max-height: 30dvh;
+        overflow-y: auto;
+        padding: 6px 10px;
+      }
+      #drive-metrics-pill {
+        padding: 4px 8px;
+        gap: 4px 8px;
+      }
+      #drive-metrics-pill span, #drive-metrics-pill div {
+        font-size: 0.72rem;
+        line-height: 1.2;
+      }
+      #drive-metrics-pill > span { display: none; }
       #mode-banner { padding: 4px 4px 4px 12px; }
-      #tactical-toast { left: 64px; right: 12px; bottom: 56px; width: auto; }
-      #map-container .map-actions { bottom: 56px; }
+      #tactical-toast { left: 60px; right: 10px; bottom: 52px; width: auto; }
+      #map-container .map-actions { bottom: 52px; gap: 6px; }
       #map-container:has(.leaflet-popup) :is(.map-actions, .leaflet-top) { visibility: hidden; }
       #map .leaflet-control-layers label {
         display: flex;
@@ -253,18 +295,18 @@
       <div class="header-location-info min-w-0">
         <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
-          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.2.2-pa-field</span>
-          <button id="btn-wmu-selector" onclick="openWMUModal()" class="bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location">
-            <span id="header-wmu-badge">WMU 2F</span>
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.4-pa-statewide</span>
+          <button id="btn-wmu-selector" onclick="openWMUModal()" class="keep-compact bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU (All 23 Units) or Search Location">
+            <span id="header-wmu-badge">WMU 2F • NW • 25-Hunter Cap</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
           </button>
         </div>
         <div class="header-status text-[10px] text-slate-400 flex items-center gap-1.5 truncate mt-0.5">
-          <span id="header-area-name" class="truncate">East Hickory Creek</span>
+          <span id="header-area-name" class="truncate">Queen Creek / Piney Run</span>
           <span class="header-status-separator" aria-hidden="true">•</span>
-          <button id="offline-status-pill" onclick="openToolsDrawer()" class="keep-compact bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer" title="Offline Map & Signal Status — tap to pre-cache camp tiles">
+          <button id="offline-status-pill" onclick="openToolsDrawer('wmu-packs-section')" class="keep-compact bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer" title="Offline Pack & Tile Cache Status — tap to manage WMU Data Packs">
             <span id="offline-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span id="offline-status-text">Offline Map: Not Cached</span>
+            <span id="offline-status-text">WMU 2F Ready (Offline)</span>
           </button>
           <span class="header-status-separator" aria-hidden="true">•</span>
           <button id="wind-status-pill" onclick="cycleWindDirection()" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer shrink-0" title="Tap to cycle wind direction">
@@ -282,7 +324,7 @@
           <span id="gps-ping-dot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span id="gps-solid-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
         </span>
-        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS: waiting for fix • Elev --</span>
+        <span id="gps-status-text" class="font-mono text-slate-200 text-[10px]">GPS: waiting for fix • Elevation: --</span>
       </div>
 
       <!-- Explicit Start / Stop Drive Session Toggle (gates crossfire alerts on initial app open) -->
@@ -310,10 +352,10 @@
           <i class="fa-solid fa-print text-sm text-slate-300" aria-hidden="true"></i>
           <span class="mobile-menu-label">Print briefing</span>
         </button>
-        <button id="btn-open-drawer" onclick="openToolsDrawer()" aria-controls="tools-drawer" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="PA Bear Logic, Drives, GPX, Offline Cache & Field Tools">
+        <button id="btn-open-drawer" onclick="openToolsDrawer()" aria-controls="tools-drawer" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="WMU Data Packs, PA Drive Law, GPX, Offline Cache & Field Tools">
           <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
           <span class="desktop-tools-label hidden md:inline text-[11px] font-bold">Tools</span>
-          <span class="mobile-menu-label">Field tools &amp; PA rules</span>
+          <span class="mobile-menu-label">Field tools &amp; WMU packs</span>
         </button>
       </nav>
     </div>
@@ -324,6 +366,17 @@
     <div id="map" class="w-full h-full"></div>
 
     <div id="map-notices">
+      <!-- UN-DOWNLOADED WMU PACK HONESTY BANNER (Non-intrusive slate guardrail) -->
+      <div id="wmu-pack-missing-banner" class="absolute top-3 sm:top-14 left-1/2 -translate-x-1/2 z-[1030] hidden bg-slate-900 border border-slate-500 text-slate-100 text-[11px] px-3 py-2 rounded-xl shadow-2xl flex items-center justify-between gap-2 max-w-[92vw] sm:max-w-xl">
+        <div class="flex items-start gap-2 min-w-0">
+          <i class="fa-solid fa-circle-info text-slate-400 shrink-0 mt-0.5"></i>
+          <span id="wmu-pack-missing-text" class="leading-snug">WMU terrain pack not downloaded — download pack in Field Tools while online or utilize OpenTopoMap base layer.</span>
+        </div>
+        <button onclick="openToolsDrawer('wmu-packs-section')" class="keep-compact shrink-0 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold text-[10px] px-2 py-1 rounded-lg transition">
+          Packs
+        </button>
+      </div>
+
       <!-- CROSSFIRE SAFETY ALERT BANNER (Gated until Start Drive or active edit; lists all overlaps + terrain disclaimer) -->
       <div id="crossfire-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1050] hidden bg-red-950/95 border-2 border-red-500 text-red-100 text-xs px-3.5 py-2 rounded-xl shadow-2xl flex flex-col gap-1 backdrop-blur-md max-w-[92vw] sm:max-w-xl">
         <div class="flex items-start justify-between gap-2 font-bold">
@@ -363,7 +416,7 @@
           <span id="metric-duration" class="font-mono font-bold text-amber-300">~-- min</span>
         </div>
         <span class="text-slate-600">|</span>
-        <div class="flex items-center gap-1" title="No ground score: the app has no real terrain data to score this ground">
+        <div class="flex items-center gap-1" title="Shows real surveyed WMU GIS pack status — ground is never synthetically scored">
           <i class="fa-solid fa-tree text-emerald-400"></i>
           <span id="metric-ground-score" class="font-mono font-bold text-slate-400">Ground: not scored</span>
         </div>
@@ -387,7 +440,7 @@
       <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode">
         <i class="fa-solid fa-moon text-base"></i>
       </button>
-      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle hand-drawn terrain sketch (unverified, camp area only)">
+      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle real WMU 2F cover, NWI wetlands & USGS NHD stream corridors">
         <i class="fa-solid fa-layer-group text-base"></i>
       </button>
       <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
@@ -452,10 +505,10 @@
       <div class="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-sliders text-amber-400"></i> Camp &amp; PA Bear Logic
-            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.2.2-pa-field</span>
+            <i class="fa-solid fa-sliders text-amber-400"></i> Statewide PA Tools &amp; Packs
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.4-pa-statewide</span>
           </h3>
-          <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • Offline Maps • WMU 2F Research</p>
+          <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • All 23 PA WMUs • Offline Packs</p>
         </div>
         <button onclick="closeToolsDrawer()" aria-label="Close tools" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm">
           <i class="fa-solid fa-xmark"></i>
@@ -469,13 +522,85 @@
           <i class="fa-solid fa-rotate-left"></i> Reset Map (clear the whole drive)
         </button>
 
-        <!-- 0. PA Bear Research Season, Timing & Ground Scoring (Ranked Rules #1–#9) -->
-        <section class="bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-paw"></i> PA Drive Law &amp; Season Logic
+        <!-- STATEWIDE ON-DEMAND WMU DATA PACKS MANAGER (ALL 23 PA WMUs) -->
+        <section id="wmu-packs-section" class="bg-slate-950/85 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-database"></i> WMU Data Packs (23 Units)
             </h4>
-            <span id="wmu-harvest-chip" class="keep-compact text-[10px] font-mono bg-amber-500/15 border border-amber-500/30 text-amber-300 px-1.5 py-0.5 rounded">2F: 213–258/yr</span>
+            <span id="wmu-packs-summary-badge" class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-600/40 px-1.5 py-0.5 rounded">1 / 23 Offline</span>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-snug">
+            IndexedDB persistent offline packs (PASDA DCNR/USFS stands, USFWS NWI wetlands, USGS NHD drainages &amp; 3DEP LiDAR). Un-downloaded WMUs stay strictly honest on base topo — zero synthetic cover.
+          </p>
+          <div class="flex items-center gap-1.5">
+            <input id="wmu-pack-filter" type="text" placeholder="Filter 23 WMUs (e.g. 2G, 4D, NC)..." oninput="renderWMUPackManager()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+            <button id="btn-pack-filter-ring1" onclick="togglePackFilterMode()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 px-2 py-1.5 rounded-lg text-[10px] font-bold shrink-0" title="Toggle between All 23 WMUs and Ring 1 Ready Packs">
+              All 23
+            </button>
+          </div>
+          <div id="wmu-packs-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
+            <!-- Populated dynamically with all 23 PA WMUs -->
+          </div>
+          <div id="wmu-packs-storage-note" class="text-[9px] font-mono text-slate-400 flex items-center justify-between border-t border-slate-800 pt-1.5">
+            <span>IndexedDB Storage: checking...</span>
+            <span id="wmu-packs-persist-badge" class="text-slate-400">Persist: --</span>
+          </div>
+        </section>
+
+        <!-- WMU 2F Real Surveyed Camp Blocks & Queen Creek Field Card Presets -->
+        <section class="bg-slate-950/80 border border-emerald-500/35 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-tree"></i> WMU 2F Base Camp &amp; Field Card
+            </h4>
+            <span class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-600/40 px-1.5 py-0.5 rounded">Pre-Bundled</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="jumpToCampBlock('queen_creek')" class="bg-slate-900 hover:bg-slate-800 border border-emerald-600/40 text-emerald-200 py-1.5 px-2 rounded-lg text-[11px] font-bold text-left">
+              <span class="block">Queen Creek</span>
+              <span class="keep-compact block text-[9px] text-slate-400 font-mono">Piney Run • 2F</span>
+            </button>
+            <button onclick="jumpToCampBlock('east_hickory')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-1.5 px-2 rounded-lg text-[11px] font-bold text-left">
+              <span class="block">East Hickory</span>
+              <span class="keep-compact block text-[9px] text-slate-400 font-mono">Allegheny NF • 2F</span>
+            </button>
+          </div>
+
+          <div class="pt-1 border-t border-slate-800/80 space-y-1.5">
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Queen Creek Field Card Plans (Verify on Ground)</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="requestLoadQueenCreekDrive('drive1')" class="bg-emerald-900/50 hover:bg-emerald-800/70 border border-emerald-600/40 text-emerald-100 py-1.5 px-1.5 rounded-lg text-[10px] font-bold text-center">Drive 1<br><span class="keep-compact text-[9px] text-emerald-300 font-normal">Bottom</span></button>
+              <button onclick="requestLoadQueenCreekDrive('drive2')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-1.5 px-1.5 rounded-lg text-[10px] font-bold text-center">Drive 2<br><span class="keep-compact text-[9px] text-slate-400 font-normal">Upper Hill</span></button>
+              <button onclick="requestLoadQueenCreekDrive('drive3')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-1.5 px-1.5 rounded-lg text-[10px] font-bold text-center">Drive 3<br><span class="keep-compact text-[9px] text-slate-400 font-normal">Lower Hill</span></button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[10px] text-slate-300 space-y-1 leading-snug">
+            <div class="font-bold text-slate-200">Surveyed GIS Pack Legend (Active Offline Pack):</div>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+              <span><span class="inline-block w-2 h-2 rounded-sm bg-cyan-400 mr-1"></span>USFWS NWI Wetland</span>
+              <span><span class="inline-block w-2 h-2 rounded-sm bg-emerald-500 mr-1"></span>Hemlock / Thermal</span>
+              <span><span class="inline-block w-2 h-2 rounded-sm bg-lime-400 mr-1"></span>Regen / Aspen Cut</span>
+              <span><span class="inline-block w-2 h-2 rounded-sm bg-amber-400 mr-1"></span>Oak Mast Stands</span>
+              <span class="col-span-2"><span class="inline-block w-3 h-0.5 bg-sky-400 mr-1 align-middle"></span>USGS NHD Drainages • 3DEP LiDAR Slope/Elev</span>
+            </div>
+            <div class="text-[9px] text-slate-400 pt-0.5 border-t border-slate-800">Areas outside DCNR/USFS stands: <em>Unsurveyed Forest Canopy — Field Verification Required</em>.</div>
+          </div>
+        </section>
+
+        <!-- 0. PA Statewide WMU Rules Engine, Season Matrix & Ground Logic -->
+        <section class="bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-paw"></i> PA Drive Law &amp; WMU Seasons
+            </h4>
+            <span id="wmu-harvest-chip" class="keep-compact text-[10px] font-mono bg-amber-500/15 border border-amber-500/30 text-amber-300 px-1.5 py-0.5 rounded">WMU 2F • NW</span>
+          </div>
+
+          <!-- Active WMU Authoritative Metadata Card -->
+          <div id="wmu-meta-card" class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[10px] text-slate-300 space-y-1 leading-snug">
+            <!-- Populated dynamically from BearDriveRegistry -->
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -487,29 +612,34 @@
               </select>
             </div>
             <div>
-              <label for="select-drive-window" class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">2026 Timing Window</label>
+              <label for="select-drive-window" class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Season Window (Verify PGC)</label>
               <select id="select-drive-window" onchange="updateSeasonLogic()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-                <option value="opening_sat_am">Opening Sat AM (Nov 21 • Default)</option>
+                <option value="opening_sat_am">Opening Sat AM (Statewide)</option>
                 <option value="rifle_midday">Rifle Midday (10 AM–2:30 PM)</option>
-                <option value="rifle_late">Rifle Sun–Tue (Nov 22–24)</option>
-                <option value="oct_archery_muzz">Oct Archery/Muzz (Oct 17–25)</option>
+                <option value="rifle_late">Rifle Sun–Tue (Statewide)</option>
+                <option value="extended_bear">Extended Bear (Eligible WMUs)</option>
+                <option value="oct_archery_muzz">Archery / Muzzleloader</option>
               </select>
             </div>
           </div>
 
-          <!-- Dynamic Research Advisory Box -->
+          <!-- Dynamic WMU-Specific Season Advisory Box -->
           <div id="season-advisory-box" class="bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[11px] text-slate-200 leading-snug">
-            <strong class="text-emerald-400">Opening Saturday Default (WMU 2F Rifle Nov 21–24, 2026):</strong> 70% of aged Warren/Forest rifle bears (64% statewide) fall Opening Saturday. Favor gentler, lower oak benches &amp; interior laurel/swamp away from roads (PGC Sproul sow collars). No extended bear season in 2F or 1A.
+            <!-- Populated dynamically per active WMU — never extrapolates 2F dates statewide -->
           </div>
 
-          <!-- Map Layer & Back-Door Stander Toggles -->
+          <!-- Map Layer & Boundary Toggles -->
           <div class="space-y-1.5 pt-1 border-t border-slate-800/80 text-xs">
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="text-[11px] text-slate-300">Cover Sketch (hand-drawn, unverified)</span>
+              <span class="text-[11px] text-slate-300">PA 23-WMU Boundaries Overlay</span>
+              <input id="chk-wmu-boundaries" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-amber-500 w-4 h-4">
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-[11px] text-slate-300">Surveyed Stands, Cover &amp; NWI Wetlands (Pack)</span>
               <input id="chk-cover-shading" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-emerald-500 w-4 h-4">
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="text-[11px] text-slate-300">Corridor Sketch &amp; Crossings (unverified)</span>
+              <span class="text-[11px] text-slate-300">USGS NHD Drainages, 3DEP Points &amp; Stands</span>
               <input id="chk-escape-corridors" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-cyan-500 w-4 h-4">
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer" title="Optional planning hint from hound-chase swamp backtrack data (off by default)">
@@ -520,7 +650,7 @@
 
           <!-- Strict PA Legal Guardrail Note -->
           <div class="bg-red-950/35 border border-red-900/60 rounded-lg p-2 text-[10px] text-slate-300 leading-snug">
-            <strong class="text-red-300">PA Law (58 Pa. Code § 141.42):</strong> Max <strong>25 hunters</strong>; drives lawful for <strong>Bear &amp; Deer only</strong> (unlawful for Elk or Turkey). Radios/phones share <strong>hunter positions &amp; safety only</strong> — never transmit live bear sightings or game movement alerts.
+            <strong class="text-red-300">PA Law (58 Pa. Code § 141.42):</strong> Max <strong>25 hunters statewide</strong>; drives lawful for <strong>Bear &amp; Deer only</strong> (unlawful for Elk or Turkey). Radios/phones share <strong>hunter positions &amp; safety only</strong> — never transmit live bear sightings or game movement alerts.
           </div>
         </section>
 
@@ -533,22 +663,26 @@
             <span id="drawer-at-stand-count" class="keep-compact text-[10px] font-mono text-emerald-300">0 / 0 at stand</span>
           </div>
           <div id="drawer-safety-summary" class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-2 leading-snug">
-            No standers placed yet. Place crew or tap <strong>Gen Hunt</strong>.
+            No standers placed yet. Place crew, load a Queen Creek Drive, or tap <strong>Gen Hunt</strong>.
           </div>
           <div id="drawer-crew-roster" class="space-y-1 max-h-36 overflow-y-auto"></div>
           <p class="text-[10px] text-slate-400">At-stand marks stay on the phone that tapped them. Share a new QR code so the leader's phone shows them.</p>
         </section>
 
-        <!-- 2. Offline Maps & Mobile PWA Install (Zooms 12–16 + Progress Bar + storage.persist) -->
+        <!-- 2. Offline Maps & Mobile PWA Install (Zooms 13–16 Statewide + OpenTopoMap + Optional 3DEP Contours) -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-wifi"></i> Offline Woods &amp; Tile Cache
+              <i class="fa-solid fa-wifi"></i> Offline Topo &amp; Tile Cache
             </h4>
             <span id="pwa-cache-count" class="keep-compact text-[10px] font-mono text-slate-400">0 tiles cached</span>
           </div>
+          <label class="flex items-center justify-between gap-2 cursor-pointer text-[11px] text-slate-300">
+            <span>Also cache USGS 3DEP Contours (Z13–16)</span>
+            <input id="chk-precache-contours" type="checkbox" class="accent-cyan-500 w-4 h-4">
+          </label>
           <button id="btn-precache-tiles" onclick="precacheVisibleArea()" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-cloud-arrow-down"></i> Save Camp Map Offline (Zooms 12–16)
+            <i class="fa-solid fa-cloud-arrow-down"></i> Save Visible Area Offline (Z13–16)
           </button>
           <div id="precache-progress-wrap" class="hidden space-y-1">
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -559,14 +693,14 @@
           <button id="btn-install-pwa" onclick="triggerPWAInstall()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-mobile-screen-button"></i> Install App on Phone / Home Screen
           </button>
-          <p id="pwa-status-note" class="text-[10px] text-slate-400">All UI libraries, icons &amp; WMU 2F cover polygons are bundled locally for zero-signal startup.</p>
+          <p id="pwa-status-note" class="text-[10px] text-slate-400">Base PWA ships lean (23-WMU borders + WMU 2F bundled). Download other WMU packs above as needed.</p>
         </section>
 
-        <!-- 3. PA Legal Shooting Hours & Live Weather -->
+        <!-- 3. PA Legal Shooting Hours, Statewide NOAA Declination, Mobile GPS Status & Live Weather -->
         <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-              <i class="fa-solid fa-sun"></i> Field Conditions
+              <i class="fa-solid fa-sun"></i> Field Conditions &amp; Declination
             </h4>
             <button id="btn-fetch-wind" onclick="fetchLiveWeather()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1">
               <i class="fa-solid fa-arrows-rotate"></i> Live Wind
@@ -582,8 +716,18 @@
               <div id="drawer-wind-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">Wind not set</div>
             </div>
           </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">NOAA WMM Declin.</div>
+              <div id="drawer-declination-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">9.8° W (2026)</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">Phone GPS &amp; Elev</div>
+              <div id="drawer-gps-text" class="font-mono font-bold text-cyan-300 text-[10px] mt-0.5 truncate">GPS: waiting • Elev --</div>
+            </div>
+          </div>
           <div class="text-[10px] text-slate-400">
-            PA legal big-game hours: 30 min before sunrise to 30 min after sunset (calculated offline).
+            PA legal big-game hours &amp; 2026 NOAA WMM magnetic declination (-8.8°W to -12.2°W across PA) compute offline.
           </div>
         </section>
 
@@ -807,14 +951,14 @@
   <div id="print-sheet" class="p-8 font-sans">
     <div class="border-b-2 border-black pb-4 mb-4 flex justify-between items-end">
       <div>
-        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.2.2-pa-field)</span></h1>
-        <p id="print-wmu-line" class="text-sm text-gray-700">PA WMU 2F — East Hickory Creek Drive Plan</p>
+        <h1 class="text-2xl font-black uppercase tracking-tight">Bear Drive — Tactical Briefing Sheet <span class="text-sm font-mono">(v2.3-pa-field)</span></h1>
+        <p id="print-wmu-line" class="text-sm text-gray-700">PA WMU 2F — Queen Creek / Piney Run (Allegheny NF)</p>
         <p id="print-season-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
         <p id="print-radio-line" class="text-xs text-gray-700 font-semibold mt-0.5"></p>
       </div>
       <div class="text-right text-sm">
         <p class="font-bold" id="print-date">Date: </p>
-        <p id="print-wind">Wind: 12 mph NW</p>
+        <p id="print-wind">Wind: not set</p>
         <p id="print-light" class="text-xs text-gray-700"></p>
       </div>
     </div>
@@ -846,8 +990,8 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const BUILD_VERSION = 'v2.2.2-pa-field';
-    const MAX_PA_PARTY = 25;
+    const BUILD_VERSION = 'v2.4-pa-statewide';
+    const MAX_PA_PARTY = window.BearDriveRegistry?.PA_DRIVE_LEGAL_RULES?.maxHunters || 25;
     const FULL_RIFLE_CHECK_YARDS = 2000;
 
     // Configure local Leaflet default marker icon path
@@ -855,54 +999,47 @@
       L.Icon.Default.imagePath = './vendor/images/';
     }
 
-    // ==================== PENNSYLVANIA WMU DIRECTORY (ALL 23 WMUs + HARVEST NOTES) ====================
-    // Note: WMU 2H avoids labeling "Elk" as a drive species since driving elk or turkey is unlawful in PA.
-    const PA_WMUS = [
-      { code: '1A', name: 'Mercer / Crawford / Lawrence', lat: 41.45, lng: -80.22, bearHarvest: '~20–26 bears/yr • No extended bear season' },
-      { code: '1B', name: 'Erie / Crawford / Warren W.', lat: 41.88, lng: -79.88, bearHarvest: '~55–80 bears/yr • NW timber & swamp' },
-      { code: '2A', name: 'Greene / Washington / Fayette W.', lat: 40.05, lng: -80.18, bearHarvest: 'Low bear density • SW hills' },
-      { code: '2B', name: 'Allegheny / Beaver / Pittsburgh', lat: 40.48, lng: -79.92, bearHarvest: 'Suburban regulated unit' },
-      { code: '2C', name: 'Somerset / Laurel Highlands / Forbes SF', lat: 40.08, lng: -79.15, bearHarvest: 'Laurel Ridge oak & laurel flats' },
-      { code: '2D', name: 'Indiana / Armstrong / Clarion S.', lat: 40.82, lng: -79.35, bearHarvest: 'River hills & mixed farm-woodlot' },
-      { code: '2E', name: 'Clearfield W. / Jefferson / Cambria', lat: 40.88, lng: -78.75, bearHarvest: 'Mixed oak & strip-bench cover' },
-      { code: '2F', name: 'East Hickory Creek / Allegheny NF', lat: 41.586, lng: -79.355, bearHarvest: '213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season' },
-      { code: '2G', name: 'Sproul SF / Sinnemahoning / Cameron', lat: 41.35, lng: -77.95, bearHarvest: 'Top PA big-woods bear unit • PGC Sproul study core' },
-      { code: '2H', name: 'Cameron W. / Clearfield N. / Quehanna Wild', lat: 41.22, lng: -78.28, bearHarvest: 'Big-woods plateau (Bear & Deer drives only)' },
-      { code: '3A', name: 'Potter / Tioga / Susquehannock SF', lat: 41.82, lng: -77.68, bearHarvest: 'High-harvest northern tier hardwoods' },
-      { code: '3B', name: 'Sullivan / Loyalsock SF / Bradford', lat: 41.50, lng: -76.55, bearHarvest: 'High-harvest endless mountains & swamps' },
-      { code: '3C', name: 'Susquehanna / Wayne N. / Endless Mtns', lat: 41.78, lng: -75.60, bearHarvest: 'NE wetlands & hardwood ridges' },
-      { code: '3D', name: 'Poconos / Pike / Monroe / Delaware SF', lat: 41.25, lng: -75.20, bearHarvest: 'Heavy rhododendron & glacial swamp cover' },
-      { code: '4A', name: 'Bedford / Fulton / Buchanan SF', lat: 40.02, lng: -78.32, bearHarvest: 'Ridge-and-valley oak saddles' },
-      { code: '4B', name: 'Juniata / Perry / Tuscarora SF', lat: 40.45, lng: -77.45, bearHarvest: 'Long ridge benches & gaps' },
-      { code: '4C', name: 'Schuylkill / Carbon / Weiser SF', lat: 40.75, lng: -76.02, bearHarvest: 'Appalachian mountain laurel ridges' },
-      { code: '4D', name: 'Centre / Huntingdon / Rothrock SF', lat: 40.72, lng: -77.82, bearHarvest: 'Major central PA bear ridge unit' },
-      { code: '4E', name: 'Columbia / Montour / Northumberland', lat: 40.95, lng: -76.50, bearHarvest: 'Susquehanna valley ridges' },
-      { code: '5A', name: 'Adams / Franklin / Michaux SF', lat: 39.92, lng: -77.45, bearHarvest: 'South Mountain forest block' },
-      { code: '5B', name: 'Lancaster / York / Lebanon', lat: 40.15, lng: -76.45, bearHarvest: 'South-central woodlots' },
-      { code: '5C', name: 'Berks / Chester / Lehigh / Bucks', lat: 40.35, lng: -75.55, bearHarvest: 'SE regulated unit' },
-      { code: '5D', name: 'Philadelphia / Delaware / Montgomery', lat: 40.05, lng: -75.22, bearHarvest: 'SE urban-suburban unit' }
-    ];
+    // Surveyed WMU 2F Base Camp Blocks (backwards compatibility with v2.3 Field Card)
+    const WMU_2F_CAMP_BLOCKS = {
+      queen_creek: { code: '2F', name: 'Queen Creek / Piney Run (Allegheny NF)', lat: 41.63688, lng: -79.30829, bearHarvest: '213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season' },
+      east_hickory: { code: '2F', name: 'East Hickory Creek / Allegheny NF', lat: 41.586, lng: -79.355, bearHarvest: '213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season' }
+    };
+
+    // Centralized Statewide 23-WMU Registry (sourced from js/wmu-registry.js)
+    const PA_WMUS = (window.BearDriveRegistry && Array.isArray(window.BearDriveRegistry.PA_WMU_REGISTRY))
+      ? window.BearDriveRegistry.PA_WMU_REGISTRY
+      : [WMU_2F_CAMP_BLOCKS.queen_creek];
 
     const STORAGE_KEY = 'beardrive_v2_state';
     const SAVED_DRIVES_KEY = 'beardrive_v2_saved_drives';
 
     // Global App State
-    let currentWMU = PA_WMUS.find(w => w.code === '2F');
+    let currentWMU = { ...(PA_WMUS.find(w => w.code === '2F') || PA_WMUS[0]) };
     let map = null;
-    let activeBaseLayerName = 'USGS Topo';
+    let baseMapLayers = {};
+    let overlayMapLayers = {};
+    let activeBaseLayerName = 'OpenTopoMap';
     let placementMode = null; // 'stander', 'walker', 'rally', or null
     let driveActive = false;  // Planning Mode on open so saved crossfire banners don't blast on launch
     let crossfireUserEdited = false;
     let crossfireDismissed = false;
     let pendingConfirmCallback = null;
 
-    // PA Bear Research Logic State
-    let driveSpecies = 'bear'; // 'bear' | 'deer' (PA legal drive species only)
-    let driveWindow = 'opening_sat_am'; // 'opening_sat_am' | 'rifle_midday' | 'rifle_late' | 'oct_archery_muzz'
-    let campGeoJSONData = null;
+    // Statewide WMU GIS & On-Demand Offline Pack State
+    let driveSpecies = 'bear'; // 'bear' | 'deer' (58 Pa. Code § 141.42 legal drive species only)
+    let driveWindow = 'opening_sat_am'; // 'opening_sat_am' | 'rifle_midday' | 'rifle_late' | 'extended_bear' | 'oct_archery_muzz'
+    let wmuBoundariesGeoJSON = null;
+    let wmuBoundaryLayerGroup = null;
     let coverLayerGroup = null;
     let corridorLayerGroup = null;
+    let campGeoJSONData = null;      // Active WMU's real GeoJSON loaded from IndexedDB (null if pack not downloaded)
+    let activePackRecord = null;     // Metadata + GeoJSON for active WMU from IndexedDB
+    let installedPacksMap = {};      // Map of wmuCode -> installed pack metadata in IndexedDB
+    let serverPackManifest = {};     // Optional live manifest of downloadable Ring 1/2 packs
+    let packFilterRing1Only = false;
+    let packDownloadBusy = {};       // Map of wmuCode -> boolean
     let activeEscapeCrossings = [];
+    let campFeatureIndex = {};
 
     // Crew & Tactical Data
     let standers = []; // { id, title, hunter, note, lat, lng, manualBearing, atStandAt, hasCrossfire, hasWindFlag, marker, sectorPolygon }
@@ -919,12 +1056,11 @@
     let radioChannel = '';
     let driveNotes = '';
     // Wind is NOT set until it is synced live or entered by hand (review fix 6).
-    // currentWindAngle / currentWindSpeed are only meaningful while windIsSet() is true.
     let currentWindSpeed = null;   // mph, only known from a live sync
     let currentWindAngle = 0;      // degrees the wind blows FROM
     let windSource = null;         // null = not set, 'live' = synced, 'manual' = set by hand
     let windSetAt = 0;             // ms timestamp of the last sync / hand entry
-    const WIND_MAX_AGE_MS = 12 * 60 * 60 * 1000; // a saved or shared wind older than 12 h counts as not set
+    const WIND_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
     // User GPS, Elevation Throttle & Honest Offline Fallback
     let userLat = currentWMU.lat;
@@ -934,28 +1070,28 @@
     let lastElevationFetchAt = 0;
     let lastElevationLat = null;
     let lastElevationLng = null;
+    let lastGPSAccuracyMeters = null;
+    const GPS_HDOP_ACCURACY_MAX_M = 50; // >50m horizontal accuracy (~high HDOP) marks elevation stale/unavailable
     let userLocationMarker = null;
     let userAccuracyCircle = null;
     let simulatedGPSActive = false;
-    // GPS fix state (review fix 5): userLat/userLng are only a real position when hasGPSFix() is true
     let gpsState = 'waiting';      // 'waiting' | 'live' | 'denied' | 'nofix' | 'unsupported' | 'simulated'
     let gpsFixAt = 0;
-    let gpsLostSignal = false;     // had a fix, then the receiver stopped reporting
+    let gpsLostSignal = false;
 
-    // Walk-to-Stand HUD, Live Compass & Screen Wake Lock
+    // Walk-to-Stand HUD, Statewide Live Compass & Screen Wake Lock
     let activeHUDTarget = null;
     let activeHUDType = null;
-    let deviceCompassHeading = null; // true-north heading, only from a real compass source
-    let deviceCompassHeadingAt = 0;   // time of the last good reading
+    let deviceCompassHeading = null;
+    let deviceCompassHeadingAt = 0;
     let deviceCompassNote = '';
-    const MAGNETIC_DECLINATION_DEG = -9.5; // NW Pennsylvania: about 9.5° W (magnetic north is west of true north)
     let compassListening = false;
     let hudWakeLock = null;
     let toastTimer = null;
     let cachedTileCount = 0;
-    let driveAreaCache = { checked: false, ready: false, missing: 0, total: 0, layer: '' }; // review fix 7
+    let driveAreaCache = { checked: false, ready: false, missing: 0, total: 0, layer: '' };
     let driveAreaCheckTimer = null;
-    let lanesUnknown = []; // hunters with no lane direction yet (no wind, no opposite line)
+    let lanesUnknown = [];
     let syncDecodeBusy = false;
 
     // QR & PWA
@@ -963,27 +1099,75 @@
     let qrScannerRunning = false;
     let deferredInstallPrompt = null;
 
-    // Tile URL templates for Offline Pre-Cache
+    // Tile URL templates for Statewide Offline Pre-Cache
     const TILE_TEMPLATES = {
       'USGS Topo': 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
-      // One subdomain only, so the tiles saved for offline use are the same URLs the map asks for
       'OpenTopoMap': 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
       'Esri Satellite': 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
     };
+    const CONTOUR_TILE_TEMPLATE = 'https://carto.nationalmap.gov/arcgis/rest/services/contours/MapServer/tile/{z}/{y}/{x}';
+
+    function getActiveDeclinationDeg(overrideLat = null, overrideLng = null) {
+      const lat = (typeof overrideLat === 'number') ? overrideLat : (hasGPSFix() ? userLat : (map ? map.getCenter().lat : currentWMU.lat));
+      const lng = (typeof overrideLng === 'number') ? overrideLng : (hasGPSFix() ? userLng : (map ? map.getCenter().lng : currentWMU.lng));
+      if (window.BearDriveRegistry?.getPADeclination) {
+        return window.BearDriveRegistry.getPADeclination(lat, lng);
+      }
+      return -9.8;
+    }
+
+    function updateDeclinationDisplay(overrideLat = null, overrideLng = null) {
+      const deg = getActiveDeclinationDeg(overrideLat, overrideLng);
+      const fmt = window.BearDriveRegistry?.formatDeclination
+        ? window.BearDriveRegistry.formatDeclination(deg)
+        : `${Math.abs(deg).toFixed(1)}° W`;
+      const el = document.getElementById('drawer-declination-text');
+      if (el) el.innerText = `${fmt} (WMM26)`;
+    }
+
+    function getRegistryWMU(code) {
+      if (window.BearDriveRegistry?.getWMU) {
+        return window.BearDriveRegistry.getWMU(code);
+      }
+      return PA_WMUS.find(w => w.code === code) || null;
+    }
+
+    function formatBytesHuman(bytes) {
+      if (!bytes || bytes <= 0) return '--';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function formatShortTimestamp(iso) {
+      if (!iso) return '--';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' +
+               d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      } catch (e) {
+        return '--';
+      }
+    }
 
     // ==================== INITIALIZATION ====================
     window.onload = async function() {
       initMap();
-      await loadCampTerrainOverlay();
+      await initStatewidePacksAndBoundaries();
       setupNetworkListeners();
       restoreState();
+      await loadActiveWMUPack(currentWMU.code, { silent: true });
+      renderWMUBoundariesOverlay();
       setupGPS();
       updateCrewBadge();
       updateShootingHours();
+      updateDeclinationDisplay();
       updateSeasonLogic(true);
       updateDriveMetrics();
       renderSavedDrives();
+      renderWMUPackManager();
       registerPWA();
+      syncDriveToggleLabel();
+      applyWMUHeader();
       await updateCachedTileCount();
     };
 
@@ -1022,8 +1206,18 @@
       }
     });
 
+    function syncDriveToggleLabel() {
+      const text = document.getElementById('drive-toggle-text');
+      if (!text) return;
+      const compact = window.innerWidth <= 440;
+      text.innerText = driveActive ? (compact ? 'Live' : 'Drive Live') : (compact ? 'Start' : 'Start Drive');
+    }
+
     window.addEventListener('resize', () => {
       if (!appMenuToggle.offsetWidth) appMenuToggle.setAttribute('aria-expanded', 'false');
+      updateOfflineBadge();
+      syncDriveToggleLabel();
+      applyWMUHeader();
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -1056,21 +1250,39 @@
         attribution: 'Esri World Imagery'
       });
 
-      usgsTopo.addTo(map);
+      const usgsHillshade = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 16,
+        opacity: 0.45,
+        attribution: 'USGS 3DEP Shaded Relief'
+      });
 
-      coverLayerGroup = L.layerGroup().addTo(map);
-      corridorLayerGroup = L.layerGroup().addTo(map);
+      const usgsContours = L.tileLayer(CONTOUR_TILE_TEMPLATE, {
+        maxZoom: 16,
+        opacity: 0.65,
+        attribution: 'USGS 3DEP Contours'
+      });
 
-      const baseMaps = {
+      baseMapLayers = {
         'USGS Topo': usgsTopo,
         'OpenTopoMap': openTopo,
         'Esri Satellite': esriSat
       };
-      const overlayMaps = {
-        'Cover Sketch (unverified)': coverLayerGroup,
-        'Corridor Sketch (unverified)': corridorLayerGroup
+
+      activeBaseLayerName = 'USGS Topo';
+      usgsTopo.addTo(map);
+
+      wmuBoundaryLayerGroup = L.layerGroup().addTo(map);
+      coverLayerGroup = L.layerGroup().addTo(map);
+      corridorLayerGroup = L.layerGroup().addTo(map);
+
+      overlayMapLayers = {
+        'PA 23-WMU Boundaries (Offline)': wmuBoundaryLayerGroup,
+        'WMU Surveyed Stands, Cover & Wetlands (Offline Pack)': coverLayerGroup,
+        'USGS NHD Drainages, 3DEP LiDAR & Stands (Offline Pack)': corridorLayerGroup,
+        'USGS 3DEP Shaded Relief (Online)': usgsHillshade,
+        'USGS 3DEP Contours (Online/Cached)': usgsContours
       };
-      L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+      L.control.layers(baseMapLayers, overlayMapLayers, { position: 'topright' }).addTo(map);
 
       map.on('baselayerchange', (e) => {
         activeBaseLayerName = e.name;
@@ -1080,7 +1292,9 @@
       map.on('overlayremove', syncCheckboxesFromMap);
       map.on('moveend', () => {
         updateShootingHours();
+        updateDeclinationDisplay();
         scheduleDriveAreaCacheCheck();
+        checkMapCenterWMUHonesty();
       });
       map.on('click', onMapClick);
 
@@ -1089,27 +1303,224 @@
       }
     }
 
-    // ==================== OFFLINE CAMP GEOJSON COVER & ESCAPE CORRIDORS ====================
-    async function loadCampTerrainOverlay() {
-      try {
-        const res = await fetch('./data/camp-2f-terrain.geojson');
-        if (res.ok) {
-          campGeoJSONData = await res.json();
-        }
-      } catch (e) {
-        console.warn('Offline GeoJSON load fallback:', e);
+    function switchBaseLayerToOpenTopo() {
+      if (!map || !baseMapLayers['OpenTopoMap']) return;
+      if (activeBaseLayerName === 'OpenTopoMap') return;
+      Object.entries(baseMapLayers).forEach(([name, layer]) => {
+        if (name !== 'OpenTopoMap' && map.hasLayer(layer)) map.removeLayer(layer);
+      });
+      if (!map.hasLayer(baseMapLayers['OpenTopoMap'])) {
+        baseMapLayers['OpenTopoMap'].addTo(map);
       }
-      renderBearTerrainOverlays();
+      activeBaseLayerName = 'OpenTopoMap';
+      scheduleDriveAreaCacheCheck();
     }
 
-    // Only the hand-drawn camp sketch exists. It is NOT LiDAR or NLCD data and carries no scores.
-    // Anywhere else there is no terrain data, so nothing is drawn (no generated stand-in shapes).
-    function getFeaturesForCurrentArea() {
-      if (campGeoJSONData && currentWMU && currentWMU.code === '2F' &&
-          Math.abs(currentWMU.lat - 41.586) < 0.08 && Math.abs(currentWMU.lng - (-79.355)) < 0.08) {
-        return campGeoJSONData.features;
+    // ==================== STATEWIDE 23-WMU BOUNDARIES & ON-DEMAND OFFLINE PACK ENGINE ====================
+    async function initStatewidePacksAndBoundaries() {
+      // 1. Load official 23-WMU PGC boundaries GeoJSON (bundled in app shell)
+      try {
+        const res = await fetch('./data/pa-wmu-boundaries.geojson');
+        if (res.ok) {
+          wmuBoundariesGeoJSON = await res.json();
+        }
+      } catch (e) {
+        console.warn('WMU boundary overlay load note:', e);
       }
-      return [];
+
+      // 2. Load pack manifest (optional metadata for server-available Ring 1/2 packs)
+      try {
+        const mRes = await fetch('./data/packs/manifest.json');
+        if (mRes.ok) {
+          const mData = await mRes.json();
+          serverPackManifest = mData.packs || {};
+          // Merge server sizes/counts into registry pack metadata in memory
+          PA_WMUS.forEach(w => {
+            const srv = serverPackManifest[w.code];
+            if (srv && w.pack) {
+              w.pack.availableOnServer = true;
+              w.pack.sizeBytes = srv.sizeBytes || w.pack.sizeBytes;
+              w.pack.featureCount = srv.featureCount || w.pack.featureCount;
+              w.pack.updatedAt = srv.generatedAt || w.pack.updatedAt;
+              if (srv.anchorLat && srv.anchorLng && w.code !== '2F') {
+                w.pack.anchorLat = srv.anchorLat;
+                w.pack.anchorLng = srv.anchorLng;
+              }
+            }
+          });
+        }
+      } catch (e) {
+        // Offline boot: rely strictly on IndexedDB installedPacksMap + registry metadata
+      }
+
+      // 3. Initialize IndexedDB storage & ensure pre-bundled WMU 2F is seeded offline
+      if (window.BearDrivePackStorage) {
+        try {
+          await window.BearDrivePackStorage.init();
+          await window.BearDrivePackStorage.ensureBundled2FSeeded();
+          installedPacksMap = await window.BearDrivePackStorage.listInstalledPacks();
+        } catch (e) {
+          console.warn('IndexedDB pack storage init note:', e);
+        }
+      }
+    }
+
+    function renderWMUBoundariesOverlay() {
+      if (!wmuBoundaryLayerGroup || !wmuBoundariesGeoJSON) return;
+      wmuBoundaryLayerGroup.clearLayers();
+      const activeCode = currentWMU?.code;
+
+      const layer = L.geoJSON(wmuBoundariesGeoJSON, {
+        style: (feature) => {
+          const wid = feature?.properties?.wmu;
+          const isActive = wid === activeCode;
+          const hasPack = !!installedPacksMap[wid];
+          return {
+            color: isActive ? '#fbbf24' : (hasPack ? '#34d399' : '#64748b'),
+            weight: isActive ? 3 : 1.4,
+            dashArray: isActive ? null : '5, 5',
+            fillColor: isActive ? '#f59e0b' : '#0f172a',
+            fillOpacity: isActive ? 0.04 : 0.0
+          };
+        },
+        onEachFeature: (feature, lyr) => {
+          const wid = feature?.properties?.wmu;
+          const reg = getRegistryWMU(wid);
+          if (!reg) return;
+          const installed = !!installedPacksMap[wid];
+          const extText = reg.seasons.extendedBear.eligible
+            ? `<span class="text-emerald-300">${escapeHTML(reg.seasons.extendedBear.label)}</span>`
+            : `<span class="text-slate-400">No Extended Bear Season</span>`;
+          const packText = installed
+            ? `<span class="text-emerald-300 font-bold">Downloaded (Cached Offline)</span>`
+            : (reg.pack?.availableOnServer
+                ? `<span class="text-cyan-300">Available for Download</span>`
+                : `<span class="text-slate-400">Base Topo Only (Unsurveyed)</span>`);
+
+          lyr.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[215px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-400">PA WMU ${escapeHTML(wid)}</span>
+                <span class="text-[10px] font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">${escapeHTML(reg.pgcRegion)} Region</span>
+              </div>
+              <div class="text-[11px] font-semibold text-white mt-0.5">${escapeHTML(reg.name)}</div>
+              <div class="text-[10px] text-slate-300 mt-1 space-y-0.5">
+                <div>Land Area: <strong>${reg.landAreaSqMi.toLocaleString()} sq mi</strong> • Public: <strong>${reg.publicLandAcres.total.toLocaleString()} ac</strong></div>
+                <div>Seasons: ${extText}</div>
+                <div>Offline Pack: ${packText}</div>
+              </div>
+              <div class="flex gap-1.5 mt-2">
+                <button onclick="selectWMU('${escapeAttr(wid)}')" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 rounded text-[11px]">Focus WMU ${escapeHTML(wid)}</button>
+                ${!installed && reg.pack?.availableOnServer ? `<button onclick="downloadWMUPackUI('${escapeAttr(wid)}')" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-1.5 rounded text-[11px]">Download Pack</button>` : ''}
+              </div>
+            </div>
+          `, { minWidth: 220 });
+        }
+      });
+
+      wmuBoundaryLayerGroup.addLayer(layer);
+    }
+
+    async function loadActiveWMUPack(wmuCode, opts = {}) {
+      const code = String(wmuCode || currentWMU?.code || '2F').toUpperCase();
+      activePackRecord = null;
+      campGeoJSONData = null;
+
+      if (window.BearDrivePackStorage && code !== 'CUSTOM') {
+        const rec = await window.BearDrivePackStorage.getPack(code);
+        if (rec && rec.geojson && Array.isArray(rec.geojson.features)) {
+          activePackRecord = rec;
+          campGeoJSONData = rec.geojson;
+          installedPacksMap[code] = { ...rec, geojson: undefined };
+        }
+      }
+
+      renderBearTerrainOverlays();
+      updatePackHonestyBanner(code);
+      updateOfflineBadge();
+      updateDriveMetrics();
+      if (!opts.silent) {
+        renderWMUPackManager();
+      }
+    }
+
+    function updatePackHonestyBanner(detectedCode = null) {
+      const banner = document.getElementById('wmu-pack-missing-banner');
+      const textEl = document.getElementById('wmu-pack-missing-text');
+      if (!banner || !textEl) return;
+
+      const code = String(detectedCode || currentWMU?.code || '').toUpperCase();
+      const hasPack = !!(code && installedPacksMap[code] && activePackRecord && activePackRecord.wmuCode === code);
+
+      if (!code || code === 'CUSTOM' || hasPack) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      // Strict Data-Honesty & Anti-Hallucination Guardrail (Step 3)
+      textEl.innerText = `WMU ${code} terrain pack not downloaded — download pack in Field Tools while online or utilize OpenTopoMap base layer.`;
+      banner.classList.remove('hidden');
+
+      // Automatically fall back to OpenTopoMap base layer when no offline pack exists for this WMU
+      if (activeBaseLayerName !== 'OpenTopoMap') {
+        switchBaseLayerToOpenTopo();
+      }
+    }
+
+    function checkMapCenterWMUHonesty() {
+      if (!map || !wmuBoundariesGeoJSON || !window.BearDriveRegistry?.detectWMUForPoint) return;
+      const c = map.getCenter();
+      const hit = window.BearDriveRegistry.detectWMUForPoint(c.lat, c.lng, wmuBoundariesGeoJSON);
+      if (!hit) return;
+
+      // If user panned into a different WMU whose pack isn't downloaded, show honest slate guardrail immediately
+      if (!installedPacksMap[hit.code]) {
+        const banner = document.getElementById('wmu-pack-missing-banner');
+        const textEl = document.getElementById('wmu-pack-missing-text');
+        if (banner && textEl) {
+          textEl.innerText = `WMU ${hit.code} terrain pack not downloaded — download pack in Field Tools while online or utilize OpenTopoMap base layer.`;
+          banner.classList.remove('hidden');
+        }
+      } else if (hit.code === currentWMU?.code) {
+        updatePackHonestyBanner(hit.code);
+      }
+    }
+
+    // Returns real surveyed vector features ONLY when the active WMU pack is genuinely downloaded in IndexedDB.
+    // Never synthesizes, interpolates, or invents stands/scores for un-downloaded WMUs.
+    function getFeaturesForCurrentArea() {
+      if (!campGeoJSONData || !Array.isArray(campGeoJSONData.features)) return [];
+      return campGeoJSONData.features;
+    }
+
+    function coverStyleForCategory(cat, packCategory) {
+      if (packCategory === 'wetlands' || cat === 'wetland_swamp') {
+        return { color: '#22d3ee', fillColor: '#0891b2', fillOpacity: 0.28, weight: 2, dashArray: null, labelColor: 'text-cyan-300', badge: 'USFWS NWI Wetland' };
+      }
+      if (cat === 'hemlock_conifer') {
+        return { color: '#10b981', fillColor: '#059669', fillOpacity: 0.22, weight: 1.5, dashArray: null, labelColor: 'text-emerald-400', badge: 'Surveyed Hemlock / Thermal Cover' };
+      }
+      if (cat === 'shrub_thicket' || cat === 'young_regen') {
+        return { color: '#a3e635', fillColor: '#65a30d', fillOpacity: 0.24, weight: 1.5, dashArray: '4, 3', labelColor: 'text-lime-300', badge: 'Surveyed Regen / Dense Thicket' };
+      }
+      if (packCategory === 'stands' || cat === 'oak_mast') {
+        return { color: '#f59e0b', fillColor: '#d97706', fillOpacity: 0.14, weight: 1.2, dashArray: '4, 4', labelColor: 'text-amber-300', badge: 'Surveyed Oak Mast Stand' };
+      }
+      if (cat === 'unsurveyed_canopy') {
+        return { color: '#94a3b8', fillColor: '#475569', fillOpacity: 0.10, weight: 1.2, dashArray: '2, 5', labelColor: 'text-slate-300', badge: 'Unsurveyed Forest Canopy — Field Verification Required' };
+      }
+      return { color: '#10b981', fillColor: '#059669', fillOpacity: 0.16, weight: 1.5, dashArray: '4, 4', labelColor: 'text-emerald-300', badge: 'Surveyed Cover' };
+    }
+
+    function addCampFeatureStander(featureId) {
+      const feat = campFeatureIndex[featureId];
+      if (!feat || feat.geometry?.type !== 'Point') return;
+      const [lng, lat] = feat.geometry.coordinates;
+      const p = feat.properties || {};
+      const meta = { note: p.note || '' };
+      if (typeof p.bearing === 'number') meta.manualBearing = p.bearing;
+      addStander(lat, lng, p.name || 'Camp Stand', false, meta);
+      showToast('Stand Placed', `${p.name} added to drive plan (verify on ground).`);
     }
 
     function renderBearTerrainOverlays() {
@@ -1117,67 +1528,375 @@
       coverLayerGroup.clearLayers();
       corridorLayerGroup.clearLayers();
       activeEscapeCrossings = [];
+      campFeatureIndex = {};
 
       const features = getFeaturesForCurrentArea();
       features.forEach(feat => {
         const props = feat.properties || {};
-        if (props.layer === 'cover' && feat.geometry?.type === 'Polygon') {
-          const latLngs = feat.geometry.coordinates[0].map(([lng, lat]) => [lat, lng]);
-          const poly = L.polygon(latLngs, {
-            color: '#10b981',
-            weight: 1.5,
-            dashArray: '4, 4',
-            fillColor: '#059669',
-            fillOpacity: 0.18
-          });
-          poly.bindPopup(`
-            <div class="p-1 text-slate-100 min-w-[190px]">
-              <div class="text-xs font-bold text-emerald-400">${escapeHTML(props.name)}</div>
-              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.coverType || '')}</div>
-              <div class="text-[10px] text-amber-300 mt-1">Hand-drawn reference sketch (unverified). Not mapped from LiDAR or NLCD; no score. Check it on the ground.</div>
-            </div>
-          `);
-          coverLayerGroup.addLayer(poly);
-        } else if (props.layer === 'corridor' && feat.geometry?.type === 'LineString') {
-          const latLngs = feat.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-          const isBackDoor = !!props.isBackDoor;
-          const line = L.polyline(latLngs, {
-            color: isBackDoor ? '#c084fc' : '#22d3ee',
-            weight: isBackDoor ? 2.5 : 3.5,
-            opacity: 0.85,
-            dashArray: isBackDoor ? '4, 6' : '8, 5'
-          });
-          line.bindPopup(`
-            <div class="p-1 text-slate-100 min-w-[195px]">
-              <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(props.name)}</div>
-              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.corridorType || '')}</div>
-              <div class="text-[10px] text-amber-300 mt-1">Hand-drawn reference sketch (unverified). Not mapped from LiDAR.</div>
-            </div>
-          `);
-          corridorLayerGroup.addLayer(line);
+        if (props.id) campFeatureIndex[props.id] = feat;
+        const pCat = props.packCategory || props.layer;
 
-          (props.crossings || []).forEach(cr => {
-            activeEscapeCrossings.push({ ...cr, isBackDoor });
-            const crMarker = L.circleMarker([cr.lat, cr.lng], {
-              radius: 5,
-              color: isBackDoor ? '#e879f9' : '#22d3ee',
-              fillColor: '#090d14',
-              fillOpacity: 0.9,
-              weight: 2
-            });
-            crMarker.bindPopup(`
-              <div class="p-1 text-slate-100 min-w-[180px]">
-                <div class="text-xs font-bold ${isBackDoor ? 'text-purple-300' : 'text-cyan-300'}">${escapeHTML(cr.name)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${isBackDoor ? 'Optional Back-Door Crossing (sketch, unverified)' : 'Sketched Crossing (unverified)'}</div>
-                <button onclick="addStander(${cr.lat}, ${cr.lng}, '${escapeAttr(cr.name)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
-                  Snap Stander to Crossing
-                </button>
-              </div>
-            `);
-            corridorLayerGroup.addLayer(crMarker);
+        if ((props.layer === 'cover' || pCat === 'stands' || pCat === 'cover' || pCat === 'wetlands') &&
+            (feat.geometry?.type === 'Polygon' || feat.geometry?.type === 'MultiPolygon')) {
+          const st = coverStyleForCategory(props.category, pCat);
+          const geoLayer = L.geoJSON(feat, {
+            style: {
+              color: st.color,
+              weight: st.weight,
+              dashArray: st.dashArray,
+              fillColor: st.fillColor,
+              fillOpacity: st.fillOpacity
+            }
           });
+
+          const metaBits = [];
+          if (typeof props.acres === 'number' && props.acres > 0) metaBits.push(`${props.acres} ac`);
+          if (typeof props.standAge === 'number') metaBits.push(`Age ${props.standAge} yr${props.yearOrigin ? ` (est. ${props.yearOrigin})` : ''}`);
+          if (props.crownClosure) metaBits.push(props.crownClosure);
+          if (typeof props.lidarElevFt === 'number') metaBits.push(`LiDAR ${props.lidarElevFt.toLocaleString()} ft`);
+          if (typeof props.lidarSlopeDeg === 'number') {
+            const pct = typeof props.slopeGradePct === 'number' ? ` (${props.slopeGradePct}%)` : '';
+            metaBits.push(`Slope ${props.lidarSlopeDeg}°${pct}`);
+          }
+
+          geoLayer.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[205px]">
+              <div class="text-[10px] uppercase font-bold tracking-wider ${st.labelColor}">${escapeHTML(st.badge)}</div>
+              <div class="text-xs font-bold text-white mt-0.5">${escapeHTML(props.name || 'Surveyed Stand')}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.dominantSpecies || props.coverType || 'Unsurveyed Forest Canopy — Field Verification Required')}</div>
+              ${metaBits.length ? `<div class="text-[10px] font-mono text-amber-300 mt-1">${escapeHTML(metaBits.join(' • '))}</div>` : ''}
+              <div class="text-[9px] text-slate-400 mt-1 border-t border-slate-800 pt-1">Source: ${escapeHTML(props.source || 'Public GIS')} — verify ground cover in person.</div>
+            </div>
+          `);
+          coverLayerGroup.addLayer(geoLayer);
+
+        } else if ((props.layer === 'corridor' || pCat === 'drainages') &&
+                   (feat.geometry?.type === 'LineString' || feat.geometry?.type === 'MultiLineString')) {
+          const isNamed = props.name && !/tributary hollow/i.test(props.name);
+          const geoLine = L.geoJSON(feat, {
+            style: {
+              color: '#38bdf8',
+              weight: isNamed ? 2.6 : 1.7,
+              opacity: isNamed ? 0.9 : 0.7,
+              dashArray: isNamed ? null : '5, 4'
+            }
+          });
+          geoLine.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[190px]">
+              <div class="text-xs font-bold text-sky-300">${escapeHTML(props.name || 'Drainage Corridor')}</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">${escapeHTML(props.corridorType || 'USGS NHD Flowline')}${props.lengthKm ? ` • ${props.lengthKm} km` : ''}</div>
+              <div class="text-[9px] text-slate-400 mt-1">Source: ${escapeHTML(props.source || 'USGS NHD')}</div>
+            </div>
+          `);
+          corridorLayerGroup.addLayer(geoLine);
+
+        } else if ((props.layer === 'topography' || pCat === 'topography') && feat.geometry?.type === 'Point') {
+          const [lng, lat] = feat.geometry.coordinates;
+          const topoMarker = L.circleMarker([lat, lng], {
+            radius: 4.5,
+            color: '#94a3b8',
+            fillColor: '#1e293b',
+            fillOpacity: 0.9,
+            weight: 1.8
+          });
+          const elevText = typeof props.lidarElevFt === 'number' ? `${props.lidarElevFt.toLocaleString()} ft` : '--';
+          const slopeText = typeof props.lidarSlopeDeg === 'number'
+            ? `${props.lidarSlopeDeg}° (${props.slopeGradePct ?? '--'}% grade)`
+            : '--';
+          const aspectText = typeof props.aspectDeg === 'number' ? `${props.aspectDeg}° ${getCompassSector(props.aspectDeg)}` : '--';
+          topoMarker.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[195px]">
+              <div class="text-[10px] uppercase font-bold text-slate-300">USGS 3DEP LiDAR Topography</div>
+              <div class="text-xs font-bold text-white mt-0.5">${escapeHTML(props.name || 'Elevation Sample')}</div>
+              <div class="text-[10px] font-mono text-cyan-300 mt-1">Elev: ${elevText} • Slope: ${slopeText}</div>
+              <div class="text-[10px] font-mono text-slate-300">Aspect: ${aspectText}</div>
+              <div class="text-[9px] text-slate-400 mt-1 border-t border-slate-800 pt-1">Source: ${escapeHTML(props.source || 'USGS 3DEP LiDAR')}. Unsurveyed canopy requires on-ground verification.</div>
+            </div>
+          `);
+          corridorLayerGroup.addLayer(topoMarker);
+
+        } else if ((props.layer === 'camp_stand' || pCat === 'camp_stand') && feat.geometry?.type === 'Point') {
+          const [lng, lat] = feat.geometry.coordinates;
+          const isNoShoot = props.role === 'no_shoot';
+          const isBackDoor = /back-door/i.test(props.name || '');
+
+          if (!isNoShoot) {
+            activeEscapeCrossings.push({
+              name: props.name,
+              lat,
+              lng,
+              isBackDoor,
+              bearing: props.bearing
+            });
+          }
+
+          const ptMarker = L.circleMarker([lat, lng], {
+            radius: isNoShoot ? 7 : 5.5,
+            color: isNoShoot ? '#ef4444' : (isBackDoor ? '#c084fc' : '#fbbf24'),
+            fillColor: isNoShoot ? '#7f1d1d' : '#090d14',
+            fillOpacity: 0.92,
+            weight: 2.5
+          });
+
+          const lidarText = (typeof props.lidarElevFt === 'number')
+            ? `USGS 3DEP 1m LiDAR: ${props.lidarElevFt.toLocaleString()} ft${typeof props.lidarSlopeDeg === 'number' ? ` • Slope ${props.lidarSlopeDeg}° (${props.slopeGradePct ?? '--'}%)` : ''}`
+            : '';
+
+          const addBtnHtml = isNoShoot
+            ? `<div class="mt-1.5 bg-red-950/80 border border-red-600/70 rounded px-2 py-1 text-[10px] text-red-200 font-bold">NO-SHOOT BOTTOM — never fire across confluence or at the line.</div>`
+            : `<button onclick="addCampFeatureStander('${escapeAttr(props.id)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">Assign Stander Here</button>`;
+
+          ptMarker.bindPopup(`
+            <div class="p-1 text-slate-100 min-w-[205px]">
+              <div class="text-xs font-bold ${isNoShoot ? 'text-red-400' : 'text-amber-300'}">${escapeHTML(props.name)}</div>
+              ${lidarText ? `<div class="text-[10px] font-mono text-cyan-300 mt-0.5">${escapeHTML(lidarText)}</div>` : ''}
+              <div class="text-[10px] text-slate-300 mt-1 leading-snug">${escapeHTML(props.note || '')}</div>
+              ${addBtnHtml}
+              <div class="text-[9px] text-slate-400 mt-1">Planning position — verify on the ground.</div>
+            </div>
+          `, { minWidth: 210 });
+          corridorLayerGroup.addLayer(ptMarker);
         }
       });
+    }
+
+    // ==================== WMU DATA PACKS MANAGER DRAWER (ALL 23 WMUs) ====================
+    function togglePackFilterMode() {
+      packFilterRing1Only = !packFilterRing1Only;
+      const btn = document.getElementById('btn-pack-filter-ring1');
+      if (btn) btn.innerText = packFilterRing1Only ? 'Ring 1 (6)' : 'All 23';
+      renderWMUPackManager();
+    }
+
+    async function renderWMUPackManager() {
+      const listEl = document.getElementById('wmu-packs-list');
+      const badgeEl = document.getElementById('wmu-packs-summary-badge');
+      const storageEl = document.getElementById('wmu-packs-storage-note');
+      if (!listEl) return;
+
+      const installedCodes = Object.keys(installedPacksMap);
+      if (badgeEl) {
+        badgeEl.innerText = `${installedCodes.length} / ${PA_WMUS.length} Offline`;
+      }
+
+      const q = (document.getElementById('wmu-pack-filter')?.value || '').trim().toLowerCase();
+      const filtered = PA_WMUS.filter(w => {
+        if (packFilterRing1Only && w.pack?.ring !== 1) return false;
+        if (!q) return true;
+        return (
+          w.code.toLowerCase().includes(q) ||
+          w.name.toLowerCase().includes(q) ||
+          (w.pgcRegion || '').toLowerCase().includes(q)
+        );
+      });
+
+      listEl.innerHTML = filtered.map(w => {
+        const inst = installedPacksMap[w.code];
+        const busy = !!packDownloadBusy[w.code];
+        const srv = serverPackManifest[w.code];
+        const canDownload = !!(srv || w.pack?.availableOnServer);
+        const sizeBytes = inst?.sizeBytes || srv?.sizeBytes || w.pack?.sizeBytes || 0;
+        const sizeLabel = sizeBytes > 0 ? formatBytesHuman(sizeBytes) : (canDownload ? '~0.15 MB' : 'Not published');
+        const syncedLabel = inst?.syncedAt ? formatShortTimestamp(inst.syncedAt) : (srv?.generatedAt ? 'Server ready' : 'Base topo only');
+
+        let statusBadge = '';
+        let actionBtns = '';
+
+        if (busy) {
+          statusBadge = `<span class="keep-compact text-[9px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-500/40 px-1.5 py-0.5 rounded">Downloading...</span>`;
+          actionBtns = `<button disabled class="keep-compact bg-slate-800 text-slate-400 text-[10px] font-bold px-2 py-1 rounded">Working...</button>`;
+        } else if (inst) {
+          statusBadge = `<span class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 px-1.5 py-0.5 rounded">Downloaded (Cached Offline)</span>`;
+          actionBtns = `
+            <button onclick="selectWMU('${escapeAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-emerald-700/80 hover:bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded">Open</button>
+            <button onclick="removeWMUPackUI('${escapeAttr(w.code)}')" class="keep-compact bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-red-300 text-[10px] font-bold px-2 py-1 rounded" title="Remove WMU ${escapeAttr(w.code)} from device storage">Remove</button>
+          `;
+        } else if (canDownload) {
+          statusBadge = `<span class="keep-compact text-[9px] font-mono text-cyan-300 bg-slate-800 border border-cyan-500/30 px-1.5 py-0.5 rounded">Available for Download</span>`;
+          actionBtns = `<button onclick="downloadWMUPackUI('${escapeAttr(w.code)}')" class="keep-compact bg-cyan-700 hover:bg-cyan-600 text-white text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1"><i class="fa-solid fa-download text-[9px]"></i> Download Pack</button>`;
+        } else {
+          statusBadge = `<span class="keep-compact text-[9px] font-mono text-slate-400 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded">Ring 2 • Base Topo</span>`;
+          actionBtns = `<button onclick="selectWMU('${escapeAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-bold px-2 py-1 rounded">View WMU</button>`;
+        }
+
+        const isActive = currentWMU?.code === w.code;
+        return `
+          <div class="bg-slate-900/90 border ${isActive ? 'border-amber-500/60' : 'border-slate-800'} rounded-lg p-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-extrabold ${isActive ? 'text-amber-400' : 'text-white'}">WMU ${escapeHTML(w.code)}</span>
+                <span class="keep-compact text-[9px] font-mono text-slate-400 bg-slate-950 px-1 py-0.5 rounded">${escapeHTML(w.pgcRegion || 'PA')}</span>
+                ${w.pack?.ring === 1 ? '<span class="keep-compact text-[9px] font-mono text-emerald-400">Ring 1</span>' : ''}
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="text-[10px] text-slate-300 truncate">${escapeHTML(w.name)}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="keep-compact text-[9px] font-mono text-slate-400">${escapeHTML(sizeLabel)} • ${escapeHTML(syncedLabel)}${inst?.featureCount ? ` • ${inst.featureCount} vecs` : ''}</div>
+              <div class="flex items-center gap-1 shrink-0">${actionBtns}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="text-center text-xs text-slate-400 py-4">No WMUs match that filter.</div>`;
+
+      // Update storage estimate footer
+      if (storageEl && window.BearDrivePackStorage?.getStorageEstimate) {
+        const est = await window.BearDrivePackStorage.getStorageEstimate();
+        const totalPackBytes = Object.values(installedPacksMap).reduce((sum, p) => sum + (p?.sizeBytes || 0), 0);
+        storageEl.innerHTML = `
+          <span>Packs in IndexedDB: ${formatBytesHuman(totalPackBytes)}</span>
+          <span class="${est.persisted ? 'text-emerald-400' : 'text-slate-400'}">Persist: ${est.persisted ? 'Locked' : 'Standard'}</span>
+        `;
+      }
+    }
+
+    async function downloadWMUPackUI(wmuCode) {
+      const code = String(wmuCode || '').toUpperCase();
+      if (!code || !window.BearDrivePackStorage) return;
+      if (navigator.onLine === false) {
+        showToast('Offline — Cannot Download Pack', `Connect online to download WMU ${code} pack into IndexedDB.`);
+        return;
+      }
+
+      const reg = getRegistryWMU(code);
+      const packUrl = reg?.pack?.url || `./data/packs/wmu-${code.toLowerCase()}.geojson`;
+      packDownloadBusy[code] = true;
+      renderWMUPackManager();
+
+      try {
+        const saved = await window.BearDrivePackStorage.downloadPack(code, packUrl);
+        installedPacksMap[code] = saved;
+        packDownloadBusy[code] = false;
+
+        if (currentWMU?.code === code) {
+          await loadActiveWMUPack(code, { silent: true });
+        }
+        renderWMUBoundariesOverlay();
+        renderWMUPackManager();
+        renderWMUGrid();
+        updateOfflineBadge();
+        showToast(
+          `WMU ${code} Ready (Offline)`,
+          `Cached ${saved.featureCount} real surveyed GIS features (${formatBytesHuman(saved.sizeBytes)}) in IndexedDB.`
+        );
+      } catch (err) {
+        packDownloadBusy[code] = false;
+        renderWMUPackManager();
+        showToast(`WMU ${code} Pack Unavailable`, err.message || 'Could not download WMU pack.');
+      }
+    }
+
+    async function removeWMUPackUI(wmuCode) {
+      const code = String(wmuCode || '').toUpperCase();
+      if (!code || !window.BearDrivePackStorage) return;
+
+      await window.BearDrivePackStorage.removePack(code);
+      delete installedPacksMap[code];
+
+      if (currentWMU?.code === code) {
+        await loadActiveWMUPack(code, { silent: true });
+      }
+      renderWMUBoundariesOverlay();
+      renderWMUPackManager();
+      renderWMUGrid();
+      updateOfflineBadge();
+      showToast(`Removed WMU ${code} Pack`, `Freed device IndexedDB & SW cache storage for WMU ${code}.`);
+    }
+
+    async function jumpToCampBlock(blockId) {
+      const blk = WMU_2F_CAMP_BLOCKS[blockId];
+      if (!blk) return;
+      const reg2f = getRegistryWMU('2F') || {};
+      currentWMU = { ...reg2f, ...blk };
+      applyWMUHeader();
+      await loadActiveWMUPack('2F', { silent: true });
+      renderWMUBoundariesOverlay();
+      map.flyTo([blk.lat, blk.lng], blockId === 'queen_creek' ? 15 : 14);
+      updateShootingHours();
+      updateDeclinationDisplay();
+      updateSeasonLogic(true);
+      updateDriveMetrics();
+      saveState();
+      closeToolsDrawer();
+      showToast(`Jumped to ${blk.name.split('(')[0].trim()}`, 'Showing bundled WMU 2F USFS ANF 2026 cover, USFWS NWI swamps & USGS NHD streams.');
+    }
+
+    function requestLoadQueenCreekDrive(driveId) {
+      const labels = {
+        drive1: 'Drive 1 — Bottom Push (S1, S2, S3, F1, BD)',
+        drive2: 'Drive 2 — Upper Sidehill (N1, N2, FL1, FL2)',
+        drive3: 'Drive 3 — Lower Sidehill (N1, N2, FL1, FL2)'
+      };
+      const title = labels[driveId] || 'Queen Creek Drive';
+      if (standers.length > 0 || walkers.length > 0) {
+        openConfirmModal(
+          'Load Queen Creek Field Plan?',
+          `Replace the current ${standers.length} Stander(s) and ${walkers.length} Walker(s) with ${title}? Your Truck / Rally Point will be kept.`,
+          'Load Drive',
+          () => loadQueenCreekDrive(driveId)
+        );
+      } else {
+        loadQueenCreekDrive(driveId);
+      }
+    }
+
+    async function loadQueenCreekDrive(driveId) {
+      if (!activePackRecord || activePackRecord.wmuCode !== '2F') {
+        const reg2f = getRegistryWMU('2F') || {};
+        currentWMU = { ...reg2f, ...WMU_2F_CAMP_BLOCKS.queen_creek };
+        await loadActiveWMUPack('2F', { silent: true });
+      }
+      if (!campGeoJSONData || !Array.isArray(campGeoJSONData.features)) {
+        showToast('WMU 2F Pack Required', 'Download or restore WMU 2F in WMU Data Packs to load Queen Creek Field Card stands.');
+        return;
+      }
+      const stands = campGeoJSONData.features.filter(
+        f => (f.properties?.layer === 'camp_stand' || f.properties?.packCategory === 'camp_stand') && f.properties?.drive === driveId
+      );
+      if (stands.length === 0) return;
+
+      const reg2f = getRegistryWMU('2F') || {};
+      currentWMU = { ...reg2f, ...WMU_2F_CAMP_BLOCKS.queen_creek };
+      applyWMUHeader();
+      renderWMUBoundariesOverlay();
+      renderBearTerrainOverlays();
+      clearDrivePlan(false);
+      crossfireUserEdited = true;
+      crossfireDismissed = false;
+
+      stands.forEach(f => {
+        const [lng, lat] = f.geometry.coordinates;
+        const p = f.properties;
+        const elevSuffix = typeof p.lidarElevFt === 'number' ? ` (${p.lidarElevFt.toLocaleString()} ft, ${p.lidarSlopeDeg ?? '--'}° slope)` : '';
+        addStander(lat, lng, p.name, true, {
+          note: `${p.note || ''}${elevSuffix}`,
+          manualBearing: typeof p.bearing === 'number' ? p.bearing : null
+        }, true);
+      });
+
+      const driverPresets = {
+        drive1: [
+          { name: 'D1 Driver West', lat: 41.6335, lng: -79.3102, note: 'Bottom push south line — 30 yd spacing in laurel, push N' },
+          { name: 'D1 Driver Center', lat: 41.6334, lng: -79.3085, note: 'Bottom push on Queen Creek — slow stop-and-go' },
+          { name: 'D1 Driver East', lat: 41.6336, lng: -79.3068, note: 'Bottom push east edge — hold line by voice' }
+        ],
+        drive2: [
+          { name: 'D2 Driver Upper (Alpine Way)', lat: 41.6448, lng: -79.3095, note: 'String from Alpine Way (~1,635 ft) and push along upper sidehill' },
+          { name: 'D2 Driver Mid', lat: 41.6432, lng: -79.3092, note: 'Upper sidehill push — flankers hold bench below' }
+        ],
+        drive3: [
+          { name: 'D3 Driver Top (FR 552A)', lat: 41.6318, lng: -79.3005, note: 'String from FR 552A top (~1,655 ft) and push W along lower face' },
+          { name: 'D3 Driver Mid-Slope', lat: 41.6336, lng: -79.3008, note: 'Lower sidehill push — flankers low along creek edge' }
+        ]
+      };
+      (driverPresets[driveId] || []).forEach(d => addWalker(d.lat, d.lng, d.name, true, { note: d.note }, true));
+
+      updateAllWalkerVectors();
+      saveState();
+      const pts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
+      if (pts.length > 0) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
+      closeToolsDrawer();
+      showToast('Queen Creek Plan Loaded', `Loaded ${standers.length} Field Card stands & ${walkers.length} driver line markers. Verify all lanes on the ground.`);
     }
 
     function toggleBearCoverLayers() {
@@ -1192,20 +1911,25 @@
         map.removeLayer(corridorLayerGroup);
       }
       syncCheckboxesFromMap();
-      const hasSketch = getFeaturesForCurrentArea().length > 0;
+      const featCount = getFeaturesForCurrentArea().length;
       showToast(
-        turnOn ? 'Terrain Sketch ON' : 'Terrain Sketch Hidden',
+        turnOn ? `WMU ${currentWMU.code} GIS Layers ON` : `WMU ${currentWMU.code} GIS Layers Hidden`,
         turnOn
-          ? (hasSketch
-              ? 'Showing the hand-drawn camp sketch (unverified, not LiDAR or NLCD data).'
-              : 'No terrain sketch exists for this area, so nothing is drawn.')
-          : 'Hid terrain overlays for a clean base map view.'
+          ? (featCount > 0
+              ? `Showing ${featCount} real surveyed features from cached WMU ${currentWMU.code} offline pack.`
+              : `WMU ${currentWMU.code} pack not downloaded — open WMU Data Packs in Tools while online.`)
+          : 'Hid terrain vector overlays for a clean base map view.'
       );
     }
 
     function syncBearLayerCheckboxes() {
-      const showCover = document.getElementById('chk-cover-shading').checked;
-      const showCorr = document.getElementById('chk-escape-corridors').checked;
+      const showBounds = document.getElementById('chk-wmu-boundaries')?.checked ?? true;
+      const showCover = document.getElementById('chk-cover-shading')?.checked ?? true;
+      const showCorr = document.getElementById('chk-escape-corridors')?.checked ?? true;
+      if (wmuBoundaryLayerGroup) {
+        if (showBounds && !map.hasLayer(wmuBoundaryLayerGroup)) map.addLayer(wmuBoundaryLayerGroup);
+        if (!showBounds && map.hasLayer(wmuBoundaryLayerGroup)) map.removeLayer(wmuBoundaryLayerGroup);
+      }
       if (showCover && !map.hasLayer(coverLayerGroup)) map.addLayer(coverLayerGroup);
       if (!showCover && map.hasLayer(coverLayerGroup)) map.removeLayer(coverLayerGroup);
       if (showCorr && !map.hasLayer(corridorLayerGroup)) map.addLayer(corridorLayerGroup);
@@ -1213,8 +1937,10 @@
     }
 
     function syncCheckboxesFromMap() {
+      const chkBounds = document.getElementById('chk-wmu-boundaries');
       const chkCover = document.getElementById('chk-cover-shading');
       const chkCorr = document.getElementById('chk-escape-corridors');
+      if (chkBounds && wmuBoundaryLayerGroup) chkBounds.checked = map.hasLayer(wmuBoundaryLayerGroup);
       if (chkCover) chkCover.checked = map.hasLayer(coverLayerGroup);
       if (chkCorr) chkCorr.checked = map.hasLayer(corridorLayerGroup);
       const btn = document.getElementById('btn-cover-layers');
@@ -1232,18 +1958,52 @@
       if (spEl) driveSpecies = spEl.value;
       if (winEl) driveWindow = winEl.value;
 
+      const reg = getRegistryWMU(currentWMU?.code);
+      const metaCard = document.getElementById('wmu-meta-card');
+      if (metaCard && reg) {
+        const pub = reg.publicLandAcres || {};
+        const extBadge = reg.seasons.extendedBear.eligible
+          ? `<span class="text-emerald-300 font-bold">${escapeHTML(reg.seasons.extendedBear.label)}</span>`
+          : `<span class="text-amber-300 font-bold">No Extended Firearms Bear Season</span>`;
+        metaCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <strong class="text-white">WMU ${escapeHTML(reg.code)} — ${escapeHTML(reg.pgcRegionFull)}</strong>
+            <span class="font-mono text-slate-400">${reg.landAreaSqMi.toLocaleString()} sq mi</span>
+          </div>
+          <div class="text-slate-300">Public Land: <strong class="text-emerald-300">${(pub.total || 0).toLocaleString()} ac</strong> (SF ${(pub.stateForest || 0).toLocaleString()} • SGL ${(pub.sgl || 0).toLocaleString()}${pub.anf ? ` • ANF ${pub.anf.toLocaleString()}` : ''} • SP ${(pub.stateParks || 0).toLocaleString()})</div>
+          <div>Extended Bear: ${extBadge} • Archery: <span class="font-mono text-cyan-300">${escapeHTML(reg.seasons.archeryBear2026)}</span></div>
+          ${reg.seasons.elkRangeWarning ? `<div class="text-red-300 font-semibold">⚠ Elk Range Overlap — driving Elk or Turkey is unlawful statewide.</div>` : ''}
+          ${reg.seasons.specialRegsArea ? `<div class="text-amber-300 font-semibold">⚠ PGC Special Regulations Area — verify legal firearm/shotgun rules.</div>` : ''}
+        `;
+      }
+
       const box = document.getElementById('season-advisory-box');
       if (box) {
+        const wmuCode = reg ? reg.code : (currentWMU?.code || 'PA');
+        const ext = reg?.seasons?.extendedBear;
+        const extSentence = ext
+          ? (ext.eligible
+              ? `WMU ${wmuCode} IS eligible for Extended Firearms Bear (${ext.dates2026}; verify current PGC Digest).`
+              : `No extended firearms bear season in WMU ${wmuCode} — do not assume other WMU dates apply.`)
+          : 'Verify WMU-specific dates in the current PGC Hunting & Trapping Digest.';
+
         if (driveSpecies === 'deer') {
-          box.innerHTML = `<strong class="text-amber-300">PA Deer Drive Mode (58 Pa. Code § 141.42):</strong> Max 25 hunters; 250 sq. in. fluorescent orange required. Standers snap to downwind bench/saddle crossings; radio use strictly limited to hunter positions &amp; safety.`;
+          box.innerHTML = `<strong class="text-amber-300">PA Deer Drive Mode — WMU ${escapeHTML(wmuCode)} (58 Pa. Code § 141.42):</strong> Max 25 hunters statewide; 250 sq. in. fluorescent orange required. Radio/phone use strictly limited to hunter positions &amp; safety.`;
+        } else if (driveWindow === 'extended_bear') {
+          if (ext && ext.eligible) {
+            box.innerHTML = `<strong class="text-emerald-400">Extended Firearms Bear — WMU ${escapeHTML(wmuCode)} (${escapeHTML(ext.dates2026)}):</strong> Eligible unit under PGC seasons (verify current annual Digest). Overlaps regular firearms deer season — verify orange &amp; concurrent bear tag rules.`;
+          } else {
+            box.innerHTML = `<strong class="text-red-300">Not Eligible in WMU ${escapeHTML(wmuCode)}:</strong> Extended firearms bear season is NOT open in WMU ${escapeHTML(wmuCode)} (eligible units: 2B, 5B, 5C, 5D full window; 3A–3D, 4C, 4E, 5A short window). Switch to Regular Firearms Bear or verify the current PGC Digest.`;
+          }
         } else if (driveWindow === 'opening_sat_am') {
-          box.innerHTML = `<strong class="text-emerald-400">Opening Saturday Default (WMU 2F Rifle Nov 21–24, 2026):</strong> 70% of aged Warren/Forest rifle bears (64% statewide) fell Opening Saturday. Weights lower, gentler oak benches &amp; interior laurel/swamp cover up, and roads/steep faces down (PGC Sproul collars).`;
+          box.innerHTML = `<strong class="text-emerald-400">Statewide Firearms Bear Opening Sat — WMU ${escapeHTML(wmuCode)} (2026: Nov 21–24; verify PGC Digest):</strong> ~64% of statewide firearms bears fall Opening Saturday. Favor gentler oak benches &amp; interior hemlock/swamp away from roads. ${escapeHTML(extSentence)}`;
         } else if (driveWindow === 'rifle_midday') {
-          box.innerHTML = `<strong class="text-amber-300">Midday Bedded-Bear Note (10:00 AM – 2:30 PM):</strong> Fall bears shift night-active and hold tight in dense laurel, rhododendron &amp; swamp cover at midday. Use slower walkers, tighter spacing, and expect close flushes rather than long runs.`;
+          box.innerHTML = `<strong class="text-amber-300">Midday Bedded-Bear Note (10:00 AM – 2:30 PM — WMU ${escapeHTML(wmuCode)}):</strong> Pressured bears hold tight in dense laurel, hemlock &amp; swamp cover at midday. Use slower walkers (halt 1 min every ~50 yds) and tighter spacing. ${escapeHTML(extSentence)}`;
         } else if (driveWindow === 'rifle_late') {
-          box.innerHTML = `<strong class="text-amber-400">Late Rifle-Week Warning (Sun–Tue Nov 22–24):</strong> 70% of Warren/Forest rifle-week bears fall on Opening Saturday. Keep your best thick interior bench/swamp drive scheduled for Opening Saturday morning if possible. No extended bear season in 2F or 1A.`;
+          box.innerHTML = `<strong class="text-amber-400">Late Rifle-Week (Sun–Tue — WMU ${escapeHTML(wmuCode)}; verify PGC Digest):</strong> Heavy Opening Sat harvest means remaining bears hold deep interior cover. ${escapeHTML(extSentence)}`;
         } else {
-          box.innerHTML = `<strong class="text-cyan-300">October Archery (Oct 17–25) / Muzzleloader (Oct 22–25):</strong> Pre-rifle pressure — Sproul collared sows still use steeper slopes and closer-to-road oak mast before shifting to lower interior cover in November rifle week.`;
+          const archDates = reg?.seasons?.archeryBear2026 || 'Verify PGC Digest';
+          box.innerHTML = `<strong class="text-cyan-300">Archery / Muzzleloader — WMU ${escapeHTML(wmuCode)} (2026 Archery: ${escapeHTML(archDates)}):</strong> Pre-rifle pressure — verify WMU-specific archery/muzzleloader dates &amp; orange requirements in the current PGC Digest.`;
         }
       }
 
@@ -1262,9 +2022,10 @@
         elevationIsStale = true;
         renderElevationText();
         updateOfflineBadge();
-        showToast('No Cell Signal — Offline Mode', cachedTileCount > 0
-          ? `Running offline with ${cachedTileCount} cached map tiles and local tools.`
-          : 'Phone is offline. Cached shell & GPS work; pre-cache tiles before entering zero-signal areas.');
+        const hasPack = !!(currentWMU?.code && installedPacksMap[currentWMU.code]);
+        showToast('No Cell Signal — Offline Mode', hasPack
+          ? `WMU ${currentWMU.code} Ready (Offline) from IndexedDB with ${cachedTileCount} cached topo tiles.`
+          : `Phone is offline. WMU ${currentWMU.code} pack is not downloaded — showing honest base map fallback.`);
       });
       updateOfflineBadge();
     }
@@ -1276,37 +2037,37 @@
       if (!pill || !dot || !text) return;
 
       const online = navigator.onLine !== false;
-      // "Ready" only when this drive area's tiles (zooms 12-15, current base map) are really in the cache
+      const code = currentWMU?.code || '2F';
+      const hasPack = !!(code && installedPacksMap[code]);
       const areaReady = driveAreaCache.checked && driveAreaCache.ready && driveAreaCache.layer === activeBaseLayerName;
-      const areaKnownMissing = driveAreaCache.checked && !driveAreaCache.ready && driveAreaCache.layer === activeBaseLayerName;
+      const compact = window.innerWidth <= 440;
 
-      if (!online && areaReady) {
+      if (!online && hasPack) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         pill.className = 'keep-compact bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = 'OFFLINE • Map Ready Here';
+        text.innerText = compact ? `OFFLINE • ${code} Ready` : `WMU ${code} Ready (Offline)`;
       } else if (!online) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse';
         pill.className = 'keep-compact bg-red-950/90 border border-red-500/70 text-red-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = cachedTileCount > 0 ? 'NO SIGNAL • Area Not Cached' : 'NO SIGNAL • Map Not Cached';
-      } else if (areaReady) {
+        text.innerText = compact ? `OFFLINE • No ${code}` : `NO SIGNAL • WMU ${code} Not Downloaded`;
+      } else if (hasPack && areaReady) {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = 'Offline Map: Ready Here';
+        text.innerText = compact ? `${code} Ready` : `WMU ${code} Ready (Offline)`;
+      } else if (hasPack) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
+        text.innerText = compact ? `${code} Pack Ready` : `WMU ${code} Ready (Offline)`;
       } else {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
         pill.className = 'keep-compact bg-slate-800/90 hover:bg-slate-700 border border-amber-500/40 text-amber-200 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer';
-        text.innerText = cachedTileCount === 0
-          ? 'Offline Map: Not Cached'
-          : (areaKnownMissing ? 'Offline Map: Not This Area' : 'Offline Map: Checking');
+        text.innerText = compact ? `${code}: No Pack` : `WMU ${code}: Pack Not Downloaded`;
       }
-      pill.title = areaReady
-        ? `This drive area is saved offline on ${activeBaseLayerName} (zooms 12–15). Tap to save more.`
-        : (cachedTileCount > 0
-            ? `${cachedTileCount} tiles saved on this phone, but not all of this drive area on ${activeBaseLayerName}. Tap to save it.`
-            : 'No map saved offline yet — tap to save this area.');
+      pill.title = hasPack
+        ? `WMU ${code} offline vector pack is cached in IndexedDB${areaReady ? ` + ${activeBaseLayerName} tiles cached` : ''}. Tap to manage WMU packs.`
+        : `WMU ${code} offline pack not downloaded yet. Tap to manage WMU Data Packs.`;
     }
 
-    // Points that define "this drive area": crew and rally point, or the map center when nothing is placed
     function getDriveAreaPoints() {
       const pts = [...standers, ...walkers].map(p => ({ lat: p.lat, lng: p.lng }));
       if (rallyPoint) pts.push({ lat: rallyPoint.lat, lng: rallyPoint.lng });
@@ -1327,7 +2088,6 @@
       driveAreaCheckTimer = setTimeout(checkDriveAreaCache, 700);
     }
 
-    // Looks in the tile cache for the tile under every drive-area point at zooms 12-15
     async function checkDriveAreaCache() {
       driveAreaCheckTimer = null;
       const layer = activeBaseLayerName;
@@ -1341,7 +2101,7 @@
         const cache = await caches.open('beardrive-tiles-v2');
         const urls = new Set();
         getDriveAreaPoints().forEach(p => {
-          [12, 13, 14, 15].forEach(z => urls.add(tileUrlFor(template, p.lat, p.lng, z)));
+          [13, 14, 15].forEach(z => urls.add(tileUrlFor(template, p.lat, p.lng, z)));
         });
         let missing = 0;
         for (const u of urls) {
@@ -1357,8 +2117,10 @@
     function registerPWA() {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').then(() => {
-          document.getElementById('pwa-status-note').innerText =
-            'Offline Service Worker active — local vendor bundle & visited topo tiles saved for zero-signal use.';
+          const el = document.getElementById('pwa-status-note');
+          if (el) {
+            el.innerText = 'Offline Service Worker active (v2.4) — lean app shell, 23-WMU borders, and downloaded IndexedDB packs ready offline.';
+          }
         }).catch((err) => {
           console.warn('SW registration note:', err);
         });
@@ -1397,8 +2159,8 @@
       return { x, y };
     }
 
-    // Multi-zoom (12–16) offline map pre-cache with raised cap (450 tiles), progress bar & navigator.storage.persist()
-    async function precacheVisibleArea() {
+    // Statewide arbitrary bounding-box tile precache (Zooms 13–16) for OpenTopoMap/active base + optional USGS 3DEP Contours
+    async function precacheVisibleArea(customBounds = null) {
       const wrapEl = document.getElementById('precache-progress-wrap');
       const barEl = document.getElementById('precache-progress-bar');
       const progressEl = document.getElementById('precache-progress');
@@ -1414,20 +2176,19 @@
         if (navigator.storage && navigator.storage.persist) {
           persisted = await navigator.storage.persist();
         }
-      } catch (e) {
-        // ignore storage persist rejection
-      }
+      } catch (e) {}
 
-      const bounds = map.getBounds().pad(0.18);
-      const zooms = [12, 13, 14, 15, 16];
+      const bounds = customBounds || map.getBounds().pad(0.18);
+      const zooms = [13, 14, 15, 16];
       const MAX_PRECACHE_TILES = 450;
-      const template = TILE_TEMPLATES[activeBaseLayerName] || TILE_TEMPLATES['USGS Topo'];
+      const includeContours = !!document.getElementById('chk-precache-contours')?.checked;
+      const templates = [TILE_TEMPLATES[activeBaseLayerName] || TILE_TEMPLATES['OpenTopoMap']];
+      if (includeContours) templates.push(CONTOUR_TILE_TEMPLATE);
+
       const urlSet = new Set();
       const savedZooms = [];
       const skippedZooms = [];
 
-      // Whole zoom levels only: a zoom that would pass the cap is skipped (with the ones above it)
-      // and named in the result, instead of being cut off part way without a word.
       for (const z of zooms) {
         if (skippedZooms.length > 0) { skippedZooms.push(z); continue; }
         const nw = latLngToTile(bounds.getNorth(), bounds.getWest(), z);
@@ -1435,7 +2196,9 @@
         const zoomUrls = [];
         for (let x = Math.min(nw.x, se.x); x <= Math.max(nw.x, se.x); x++) {
           for (let y = Math.min(nw.y, se.y); y <= Math.max(nw.y, se.y); y++) {
-            zoomUrls.push(template.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+            templates.forEach(tpl => {
+              zoomUrls.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+            });
           }
         }
         if (urlSet.size + zoomUrls.length > MAX_PRECACHE_TILES) {
@@ -1446,11 +2209,23 @@
         savedZooms.push(z);
       }
 
-      const zoomLabel = savedZooms.length > 0
-        ? `Z${savedZooms[0]}–${savedZooms[savedZooms.length - 1]}`
-        : 'no zooms';
+      // Also notify SW so background caching route stays synced for arbitrary statewide boxes
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          type: 'PRECACHE_VISIBLE_AREA',
+          bounds: {
+            north: bounds.getNorth(),
+            south: bounds.getSouth(),
+            east: bounds.getEast(),
+            west: bounds.getWest()
+          },
+          options: { zooms: savedZooms, templates, maxTiles: MAX_PRECACHE_TILES }
+        });
+      }
+
+      const zoomLabel = savedZooms.length > 0 ? `Z${savedZooms[0]}–${savedZooms[savedZooms.length - 1]}` : 'no zooms';
       const capNote = skippedZooms.length > 0
-        ? ` Zoom ${skippedZooms.join(', ')} skipped: this view needs more than ${MAX_PRECACHE_TILES} tiles. Zoom in on the drive area and save again to add ${skippedZooms.length > 1 ? 'them' : 'it'}.`
+        ? ` Zoom ${skippedZooms.join(', ')} skipped (exceeds ${MAX_PRECACHE_TILES} tiles — zoom in closer and save again).`
         : '';
 
       const urls = Array.from(urlSet);
@@ -1481,20 +2256,17 @@
         }));
         const pct = Math.round((done / Math.max(1, urls.length)) * 100);
         barEl.style.width = `${pct}%`;
-        progressEl.innerText = `Caching ${activeBaseLayerName} (${zoomLabel}): ${done}/${urls.length} (${pct}%)`;
+        progressEl.innerText = `Caching ${activeBaseLayerName}${includeContours ? ' + 3DEP Contours' : ''} (${zoomLabel}): ${done}/${urls.length} (${pct}%)`;
       }
 
       btnEl.disabled = false;
       await updateCachedTileCount();
       await checkDriveAreaCache();
       const failed = urls.length - okCount;
-      const areaLine = driveAreaCache.ready
-        ? ' This drive area is ready offline.'
-        : ' This drive area is NOT fully saved yet.';
-      progressEl.innerText = `Saved ${okCount} of ${urls.length} tiles (${zoomLabel})${failed > 0 ? `, ${failed} failed` : ''}${persisted ? ' • Persistent storage locked' : ''}.${capNote}`;
+      progressEl.innerText = `Saved ${okCount}/${urls.length} tiles (${zoomLabel})${failed > 0 ? `, ${failed} failed` : ''}${persisted ? ' • Persistent storage locked' : ''}.${capNote}`;
       showToast(
-        skippedZooms.length > 0 || failed > 0 ? 'Map Saved In Part' : 'Camp Map Cached Offline',
-        `Saved ${okCount} ${activeBaseLayerName} tiles (${zoomLabel}).${areaLine}${capNote}`
+        skippedZooms.length > 0 || failed > 0 ? 'Map Saved In Part' : 'Statewide Area Cached Offline',
+        `Saved ${okCount} ${activeBaseLayerName}${includeContours ? ' + Contours' : ''} tiles (${zoomLabel}).${capNote}`
       );
     }
 
@@ -1513,7 +2285,7 @@
       }
     }
 
-    // ==================== WMU SELECTOR & LOCATION SEARCH ====================
+    // ==================== STATEWIDE 23-WMU QUICK-SELECTOR & LOCATION SEARCH ====================
     function openWMUModal() {
       document.getElementById('wmu-modal').classList.remove('hidden');
       renderWMUGrid();
@@ -1525,59 +2297,98 @@
     }
 
     function renderWMUGrid() {
-      const q = (document.getElementById('wmu-search-input').value || '').trim().toLowerCase();
+      const q = (document.getElementById('wmu-search-input')?.value || '').trim().toLowerCase();
       const grid = document.getElementById('wmu-grid');
+      if (!grid) return;
       const filtered = PA_WMUS.filter(w =>
-        !q || w.code.toLowerCase().includes(q) || w.name.toLowerCase().includes(q) || (w.bearHarvest || '').toLowerCase().includes(q)
+        !q ||
+        w.code.toLowerCase().includes(q) ||
+        w.name.toLowerCase().includes(q) ||
+        (w.pgcRegion || '').toLowerCase().includes(q) ||
+        (w.bearHarvest || '').toLowerCase().includes(q)
       );
 
       grid.innerHTML = filtered.map(w => {
         const active = currentWMU && currentWMU.code === w.code;
+        const installed = !!installedPacksMap[w.code];
+        const canDl = !!(serverPackManifest[w.code] || w.pack?.availableOnServer);
+        const packPill = installed
+          ? '<span class="keep-compact text-[8px] font-mono bg-emerald-950 border border-emerald-500/50 text-emerald-300 px-1 py-0.5 rounded">Offline</span>'
+          : (canDl
+              ? '<span class="keep-compact text-[8px] font-mono bg-cyan-950 border border-cyan-500/40 text-cyan-300 px-1 py-0.5 rounded">Pack Avail</span>'
+              : '<span class="keep-compact text-[8px] font-mono bg-slate-900 border border-slate-700 text-slate-400 px-1 py-0.5 rounded">Base Topo</span>');
+        const extPill = w.seasons?.extendedBear?.eligible
+          ? '<span class="text-emerald-400">Ext. Bear</span>'
+          : '<span class="text-slate-400">No Ext. Bear</span>';
+
         return `
-          <button onclick="selectWMU('${w.code}')" class="text-left p-2.5 rounded-xl border transition ${
+          <button onclick="selectWMU('${escapeAttr(w.code)}')" class="text-left p-2.5 rounded-xl border transition ${
             active
               ? 'bg-amber-500/20 border-amber-400 text-white'
               : 'bg-slate-950/80 border-slate-800 hover:border-slate-600 text-slate-200'
           }">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-amber-400">WMU ${w.code}</span>
-              ${active ? '<i class="fa-solid fa-check text-[10px] text-emerald-400"></i>' : ''}
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold text-amber-400">WMU ${escapeHTML(w.code)} <span class="text-[9px] text-slate-400 font-normal">• ${escapeHTML(w.pgcRegion || 'PA')}</span></span>
+              ${packPill}
             </div>
-            <div class="text-[10px] text-slate-300 mt-0.5 leading-snug line-clamp-2">${escapeHTML(w.name)}</div>
-            <div class="keep-compact text-[9px] text-emerald-400/90 font-mono mt-1 leading-tight">${escapeHTML(w.bearHarvest || '')}</div>
+            <div class="text-[10px] text-slate-200 mt-0.5 leading-snug line-clamp-2">${escapeHTML(w.name)}</div>
+            <div class="keep-compact text-[9px] font-mono text-slate-400 mt-1 flex items-center justify-between gap-1">
+              <span>${w.landAreaSqMi ? `${Math.round(w.landAreaSqMi).toLocaleString()} mi²` : ''}</span>
+              ${extPill}
+            </div>
           </button>
         `;
       }).join('') || `<div class="col-span-full text-center text-xs text-slate-400 py-6">No WMU matched — press <b>Go</b> to jump to a PA town or <code>lat, lng</code>.</div>`;
     }
 
-    function selectWMU(code) {
-      const found = PA_WMUS.find(w => w.code === code);
+    async function selectWMU(code) {
+      const found = getRegistryWMU(code);
       if (!found) return;
-      currentWMU = found;
+
+      // If this WMU has a downloaded offline pack with a surveyed core anchor, center right on it
+      const inst = installedPacksMap[found.code];
+      const targetLat = (inst && typeof inst.anchorLat === 'number') ? inst.anchorLat : (found.pack?.anchorLat ?? found.lat);
+      const targetLng = (inst && typeof inst.anchorLng === 'number') ? inst.anchorLng : (found.pack?.anchorLng ?? found.lng);
+
+      currentWMU = { ...found, lat: targetLat, lng: targetLng };
       applyWMUHeader();
-      map.flyTo([found.lat, found.lng], 14);
-      // The map moves to the WMU; the You Are Here dot stays on the real GPS fix (or stays hidden)
+      await loadActiveWMUPack(found.code, { silent: true });
+      renderWMUBoundariesOverlay();
+      map.flyTo([targetLat, targetLng], inst ? 13 : 11);
       updateShootingHours();
-      renderBearTerrainOverlays();
+      updateDeclinationDisplay(targetLat, targetLng);
+      updateSeasonLogic(true);
       updateDriveMetrics();
+      renderWMUPackManager();
       saveState();
       closeWMUModal();
 
-      const harvestNote = found.code === '1A'
-        ? 'WMU 1A note: ~20–26 bears/yr vs. 213–258/yr in WMU 2F (no extended bear season in 1A or 2F).'
-        : `${found.name} (${found.bearHarvest || 'Bear & Deer drives only'}).`;
-      showToast(`Switched to WMU ${found.code}`, harvestNote);
+      const statusMsg = inst
+        ? `Loaded ${inst.featureCount} surveyed GIS features offline from IndexedDB (${found.pgcRegion} Region • ${found.seasons.extendedBear.label}).`
+        : `Pack not downloaded — showing honest base topo (${found.pgcRegion} Region • ${found.seasons.extendedBear.label}).`;
+      showToast(`Switched to WMU ${found.code}`, statusMsg);
     }
 
     function applyWMUHeader() {
-      document.getElementById('header-wmu-badge').innerText = `WMU ${currentWMU.code}`;
-      document.getElementById('header-area-name').innerText = currentWMU.name.split('/')[0].trim();
-      document.getElementById('print-wmu-line').innerText = `PA WMU ${currentWMU.code} — ${currentWMU.name}`;
+      const reg = getRegistryWMU(currentWMU?.code);
+      const region = reg?.pgcRegion || currentWMU?.pgcRegion || 'PA';
+      const compact = window.innerWidth <= 480;
+      const badgeEl = document.getElementById('header-wmu-badge');
+      if (badgeEl) {
+        badgeEl.innerText = compact
+          ? `WMU ${currentWMU.code}`
+          : `WMU ${currentWMU.code} • ${region} Region • ${MAX_PA_PARTY}-Hunter Cap`;
+      }
+      const areaEl = document.getElementById('header-area-name');
+      if (areaEl) {
+        const shortArea = (currentWMU.name || '').split('/')[0].trim();
+        areaEl.innerText = compact ? `${region} • ${shortArea}` : shortArea;
+      }
+      const printEl = document.getElementById('print-wmu-line');
+      if (printEl) printEl.innerText = `PA WMU ${currentWMU.code} (${region} Region) — ${currentWMU.name}`;
       const chip = document.getElementById('wmu-harvest-chip');
       if (chip) {
-        if (currentWMU.code === '2F') chip.innerText = '2F: 213–258/yr';
-        else if (currentWMU.code === '1A') chip.innerText = '1A: ~20–26/yr';
-        else chip.innerText = `WMU ${currentWMU.code}`;
+        chip.innerText = `WMU ${currentWMU.code} • ${region}`;
       }
     }
 
@@ -1589,15 +2400,21 @@
       if (coordMatch) {
         const lat = parseFloat(coordMatch[1]);
         const lng = parseFloat(coordMatch[2]);
-        currentWMU = { code: 'CUSTOM', name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, bearHarvest: 'Custom PA coordinates' };
+        const detected = window.BearDriveRegistry?.detectWMUForPoint?.(lat, lng, wmuBoundariesGeoJSON);
+        currentWMU = detected
+          ? { ...detected, name: `${lat.toFixed(4)}, ${lng.toFixed(4)} (WMU ${detected.code})`, lat, lng }
+          : { code: 'CUSTOM', pgcRegion: 'PA', name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, bearHarvest: 'Custom PA coordinates' };
         applyWMUHeader();
+        await loadActiveWMUPack(currentWMU.code, { silent: true });
+        renderWMUBoundariesOverlay();
         map.flyTo([lat, lng], 14);
         fetchElevation(lat, lng, true);
         updateShootingHours();
-        renderBearTerrainOverlays();
+        updateDeclinationDisplay();
+        updateSeasonLogic(true);
         saveState();
         closeWMUModal();
-        showToast('Jumped to Coordinates', `Centered map at ${lat.toFixed(4)}, ${lng.toFixed(4)}.`);
+        showToast('Jumped to Coordinates', `Centered map at ${lat.toFixed(4)}, ${lng.toFixed(4)}${detected ? ` (WMU ${detected.code})` : ''}.`);
         return;
       }
 
@@ -1614,15 +2431,21 @@
           const lat = parseFloat(data[0].lat);
           const lng = parseFloat(data[0].lon);
           const shortName = data[0].display_name.split(',').slice(0, 2).join(',');
-          currentWMU = { code: currentWMU.code, name: shortName, lat, lng, bearHarvest: currentWMU.bearHarvest };
+          const detected = window.BearDriveRegistry?.detectWMUForPoint?.(lat, lng, wmuBoundariesGeoJSON);
+          currentWMU = detected
+            ? { ...detected, name: shortName, lat, lng }
+            : { ...currentWMU, name: shortName, lat, lng };
           applyWMUHeader();
+          await loadActiveWMUPack(currentWMU.code, { silent: true });
+          renderWMUBoundariesOverlay();
           map.flyTo([lat, lng], 14);
           fetchElevation(lat, lng, true);
           updateShootingHours();
-          renderBearTerrainOverlays();
+          updateDeclinationDisplay();
+          updateSeasonLogic(true);
           saveState();
           closeWMUModal();
-          showToast('Location Found', `Centered map on ${shortName}.`);
+          showToast('Location Found', `Centered map on ${shortName}${detected ? ` (WMU ${detected.code})` : ''}.`);
         } else {
           showToast('Location Not Found', 'Try a PA town name, creek, or "lat, lng" coordinates.');
         }
@@ -1779,9 +2602,16 @@
             gpsFixAt = Date.now();
             userLat = position.coords.latitude;
             userLng = position.coords.longitude;
+            lastGPSAccuracyMeters = typeof position.coords.accuracy === 'number' ? position.coords.accuracy : null;
+            const hdopPoor = lastGPSAccuracyMeters !== null && lastGPSAccuracyMeters > GPS_HDOP_ACCURACY_MAX_M;
             updateUserMarker(userLat, userLng, position.coords.accuracy);
-            // Throttled inside fetchElevation (at most once per 60s or >=50 yds moved)
-            fetchElevation(userLat, userLng, firstFix);
+            updateDeclinationDisplay();
+            if (hdopPoor) {
+              elevationIsStale = true;
+            } else {
+              // Throttled inside fetchElevation (at most once per 60s or >=50 yds moved)
+              fetchElevation(userLat, userLng, firstFix);
+            }
             renderElevationText();
             if (activeHUDTarget) updateHUDDisplay();
           },
@@ -1826,14 +2656,15 @@
     }
 
     function renderElevationText() {
-      const el = document.getElementById('gps-status-text');
-      if (!el) return;
       const gpsLabel = gpsStatusLabel();
-      if (hasGPSFix() && lastKnownElevation !== null) {
-        el.innerText = `${gpsLabel} • ${lastKnownElevation.toLocaleString()} ft${elevationIsStale ? ' (stale)' : ''}`;
-      } else {
-        el.innerText = `${gpsLabel} • Elev --`;
-      }
+      const hdopPoor = lastGPSAccuracyMeters !== null && lastGPSAccuracyMeters > GPS_HDOP_ACCURACY_MAX_M;
+      const text = (hasGPSFix() && lastKnownElevation !== null && !hdopPoor)
+        ? `${gpsLabel} • Elevation: ${lastKnownElevation.toLocaleString()} ft${elevationIsStale ? ' (stale)' : ''}`
+        : `${gpsLabel} • Elevation: --${(elevationIsStale || hdopPoor || navigator.onLine === false) ? ' (stale)' : ''}`;
+      const el = document.getElementById('gps-status-text');
+      if (el) el.innerText = text;
+      const drawerEl = document.getElementById('drawer-gps-text');
+      if (drawerEl) drawerEl.innerText = text;
     }
 
     // Battery & Data Throttle: >=60s or >=50 yds moved; honest "--" or "(stale)" when offline (never fake numbers!)
@@ -1956,14 +2787,14 @@
       if (driveActive) {
         btn.className = 'keep-compact bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 text-white rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0 shadow-lg shadow-emerald-950/60';
         icon.className = 'fa-solid fa-stop text-amber-300 text-[9px]';
-        text.innerText = 'Drive Live';
+        syncDriveToggleLabel();
         checkCrossfireSafety();
         checkStanderWindFlags();
         showToast('Drive Session Started', 'Full rifle-range crossfire & wind scent checks active. Position-only radio rules apply.');
       } else {
         btn.className = 'keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0';
         icon.className = 'fa-solid fa-play text-emerald-400 text-[9px]';
-        text.innerText = 'Start Drive';
+        syncDriveToggleLabel();
         checkCrossfireSafety();
         checkStanderWindFlags();
         showToast('Planning Mode', 'Drive paused — sector polygons remain visible while planning.');
@@ -2462,7 +3293,9 @@
       const shouldShowBanner = hazards.length > 0 && (driveActive || crossfireUserEdited) && !crossfireDismissed;
 
       if (shouldShowBanner) {
-        bannerText.innerText = `CROSSFIRE (${hazards.length} lane overlap${hazards.length > 1 ? 's' : ''}): ${hazards.join(' • ')}`;
+        const preview = hazards.slice(0, 2).join(' • ');
+        const extra = hazards.length > 2 ? ` (+${hazards.length - 2} more in Tools)` : '';
+        bannerText.innerText = `CROSSFIRE (${hazards.length} lane overlap${hazards.length > 1 ? 's' : ''}): ${preview}${extra}`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -2664,7 +3497,10 @@
 
       document.getElementById('metric-distance').innerText = `${yds.toLocaleString()} yds (${miles.toFixed(2)} mi)`;
       document.getElementById('metric-duration').innerText = `~${estMins} min${driveWindow === 'rifle_midday' ? ' (slow midday)' : ''}`;
-      document.getElementById('metric-ground-score').innerText = 'Ground: not scored';
+      const hasRealGIS = !!(activePackRecord && activePackRecord.wmuCode === currentWMU?.code && getFeaturesForCurrentArea().length > 0);
+      const gEl = document.getElementById('metric-ground-score');
+      gEl.innerText = hasRealGIS ? `WMU ${currentWMU.code} Pack Loaded` : 'Ground: pack not downloaded';
+      gEl.className = hasRealGIS ? 'font-mono font-bold text-emerald-300' : 'font-mono font-bold text-slate-400';
       pill.classList.remove('hidden');
     }
 
@@ -2995,7 +3831,7 @@
           lat = nearbyCrossings[bestIdx].lat;
           lng = nearbyCrossings[bestIdx].lng;
           title = `S${i + 1} — ${nearbyCrossings[bestIdx].name}`;
-          note = 'Snapped to sketched crossing (unverified)';
+          note = 'Snapped to Queen Creek Field Card stand (verify on ground)';
           snappedCount++;
         }
         addStander(lat, lng, title, true, { note }, true);
@@ -3162,7 +3998,7 @@
             const type = (w.querySelector('type')?.textContent || '').toLowerCase();
             const desc = w.querySelector('desc')?.textContent?.trim() || '';
 
-            if (type.includes('rally') || /truck|rally|camp/i.test(name)) {
+            if (type.includes('rally') || /\b(truck|rally)\b|^camp$/i.test(name)) {
               setRallyPoint(lat, lng, name || 'Truck / Rally Point', true);
               importedBounds.push([lat, lng]);
             } else if (type.includes('walker') || /^w\d|walker|driver|pusher/i.test(name)) {
@@ -3213,13 +4049,21 @@
     }
 
     // ==================== TOOLS DRAWER, CAMP META & SAVED DRIVES ====================
-    function openToolsDrawer() {
+    function openToolsDrawer(focusSectionId = null) {
       document.getElementById('tools-drawer-backdrop').classList.remove('hidden');
       updateShootingHours();
+      updateDeclinationDisplay();
       updateWindDisplays();
       updateCachedTileCount();
+      renderWMUPackManager();
       renderSavedDrives();
       renderDrawerRoster();
+      if (focusSectionId) {
+        const target = document.getElementById(focusSectionId);
+        if (target && target.scrollIntoView) {
+          setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+        }
+      }
     }
 
     function closeToolsDrawer() {
@@ -3270,15 +4114,19 @@
       showToast('Drive Saved!', `"${name}" saved to your camp drive library.`);
     }
 
-    function loadNamedDrive(id) {
+    async function loadNamedDrive(id) {
       const drives = getSavedDrives();
       const d = drives.find(x => x.id === id);
       if (!d) return;
 
       clearDrivePlan(true);
-      if (d.wmu) {
-        currentWMU = PA_WMUS.find(x => x.code === d.wmu.code) || d.wmu;
+      if (d.wmu && isValidLatLng(d.wmu.lat, d.wmu.lng)) {
+        const baseWmu = getRegistryWMU(d.wmu.code);
+        currentWMU = baseWmu ? { ...baseWmu, ...d.wmu, bearHarvest: d.wmu.bearHarvest || baseWmu.bearHarvest } : d.wmu;
         applyWMUHeader();
+        await loadActiveWMUPack(currentWMU.code, { silent: true });
+        renderWMUBoundariesOverlay();
+        updateDeclinationDisplay();
         map.flyTo([currentWMU.lat, currentWMU.lng], 14);
       }
       if (d.driveSpecies) {
@@ -3382,8 +4230,9 @@
           return;
         }
         const data = JSON.parse(raw);
-        if (data.wmu && typeof data.wmu.lat === 'number') {
-          currentWMU = PA_WMUS.find(x => x.code === data.wmu.code) || data.wmu;
+        if (data.wmu && isValidLatLng(data.wmu.lat, data.wmu.lng)) {
+          const baseWmu = PA_WMUS.find(x => x.code === data.wmu.code);
+          currentWMU = baseWmu ? { ...baseWmu, ...data.wmu, bearHarvest: data.wmu.bearHarvest || baseWmu.bearHarvest } : data.wmu;
           map.setView([currentWMU.lat, currentWMU.lng], 14);
         }
         applyWMUHeader();
@@ -3493,7 +4342,7 @@
             deviceCompassNote = 'calibrate';
             return; // unreliable reading, don't use it
           }
-          accept(ev.webkitCompassHeading + MAGNETIC_DECLINATION_DEG);
+          accept(ev.webkitCompassHeading + getActiveDeclinationDeg());
         } else if (ev.absolute === true && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
           accept((360 - ev.alpha) % 360);
         }
@@ -3605,13 +4454,16 @@
       document.getElementById('hud-arrow-container').style.transform = `rotate(${arrowRotation}deg)`;
       document.getElementById('hud-rose-ring').style.transform = `rotate(${roseRotation}deg)`;
 
+      const declFmt = window.BearDriveRegistry?.formatDeclination
+        ? window.BearDriveRegistry.formatDeclination(getActiveDeclinationDeg())
+        : `${Math.abs(getActiveDeclinationDeg()).toFixed(1)}° W`;
       const compassPill = document.getElementById('hud-compass-pill');
       if (compassPill) {
         compassPill.innerText = hasCompass
-          ? `Compass Live (${Math.round(deviceCompassHeading)}° true)`
+          ? `Compass Live (${Math.round(deviceCompassHeading)}° true • ${declFmt})`
           : (deviceCompassNote === 'calibrate'
-              ? 'North-Up (compass needs calibrating)'
-              : 'North-Up (no reliable compass)');
+              ? `North-Up (calibrate • ${declFmt})`
+              : `North-Up (WMM ${declFmt})`);
       }
 
       const statusEl = document.getElementById('hud-proximity-status');

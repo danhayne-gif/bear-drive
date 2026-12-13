@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "2.4",
+  "updatedAt": "2026-12-13T02:50:13Z",
+  "packs": {
+    "2F": {
+      "wmu": "2F",
+      "sizeBytes": 183166,
+      "featureCount": 110,
+      "counts": {
+        "stands": 26,
+        "cover": 21,
+        "wetlands": 11,
+        "drainages": 34,
+        "topography": 4,
+        "campStands": 14
+      },
+      "anchorLat": 41.63688,
+      "anchorLng": -79.30829,
+      "focusArea": "Queen Creek / Piney Run & East Hickory Creek (Allegheny NF \u2014 WMU 2F)",
+      "generatedAt": "2026-12-13T02:41:32Z"
+    },
+    "2E": {
+      "wmu": "2E",
+      "sizeBytes": 47347,
+      "featureCount": 81,
+      "counts": {
+        "stands": 1,
+        "cover": 13,
+        "wetlands": 22,
+        "drainages": 36,
+        "topography": 9,
+        "campStands": 0
+      },
+      "anchorLat": 40.7793,
+      "anchorLng": -78.8143,
+      "focusArea": "Clear Creek / Moshannon Foothills & Thermal Hollows (WMU 2E)",
+      "generatedAt": "2026-12-13T02:43:07Z"
+    },
+    "2D": {
+      "wmu": "2D",
+      "sizeBytes": 76204,
+      "featureCount": 113,
+      "counts": {
+        "stands": 24,
+        "cover": 22,
+        "wetlands": 22,
+        "drainages": 36,
+        "topography": 9,
+        "campStands": 0
+      },
+      "anchorLat": 41.096,
+      "anchorLng": -79.4536,
+      "focusArea": "Clarion River / Redbank Creek Timber & Hollows (WMU 2D)",
+      "generatedAt": "2026-12-13T02:45:06Z"
+    },
+    "1B": {
+      "wmu": "1B",
+      "sizeBytes": 41160,
+      "featureCount": 69,
+      "counts": {
+        "stands": 0,
+        "cover": 7,
+        "wetlands": 22,
+        "drainages": 36,
+        "topography": 4,
+        "campStands": 0
+      },
+      "anchorLat": 41.8901,
+      "anchorLng": -79.7925,
+      "focusArea": "French Creek / Glacial Swamp & Hemlock Corridor (WMU 1B)",
+      "generatedAt": "2026-12-13T02:47:17Z"
+    },
+    "2G": {
+      "wmu": "2G",
+      "sizeBytes": 105785,
+      "featureCount": 130,
+      "counts": {
+        "stands": 24,
+        "cover": 40,
+        "wetlands": 22,
+        "drainages": 36,
+        "topography": 8,
+        "campStands": 0
+      },
+      "anchorLat": 41.4076,
+      "anchorLng": -77.7436,
+      "focusArea": "Sproul State Forest / Young Womans Creek (WMU 2G)",
+      "generatedAt": "2026-12-13T02:48:38Z"
+    },
+    "2H": {
+      "wmu": "2H",
+      "sizeBytes": 98986,
+      "featureCount": 118,
+      "counts": {
+        "stands": 24,
+        "cover": 30,
+        "wetlands": 22,
+        "drainages": 36,
+        "topography": 6,
+        "campStands": 0
+      },
+      "anchorLat": 41.4718,
+      "anchorLng": -78.3939,
+      "focusArea": "Elk & Moshannon State Forest / Quehanna Core (WMU 2H)",
+      "generatedAt": "2026-12-13T02:50:13Z"
+    }
+  }
+}
