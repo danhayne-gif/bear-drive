@@ -1,17 +1,26 @@
-const SHELL_CACHE = 'beardrive-shell-v2';
+const SHELL_CACHE = 'beardrive-shell-v3';
 const TILE_CACHE = 'beardrive-tiles-v2';
 
+// Everything the app needs to open with no signal, cached on the first visit.
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
-];
-
-const CDN_HOSTS = [
-  'cdn.tailwindcss.com',
-  'unpkg.com',
-  'cdnjs.cloudflare.com'
+  './icon.svg',
+  './vendor/tailwind.css',
+  './vendor/leaflet/leaflet.css',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/images/layers.png',
+  './vendor/leaflet/images/layers-2x.png',
+  './vendor/leaflet/images/marker-icon.png',
+  './vendor/leaflet/images/marker-icon-2x.png',
+  './vendor/leaflet/images/marker-shadow.png',
+  './vendor/fontawesome/css/fontawesome.min.css',
+  './vendor/fontawesome/css/solid.min.css',
+  './vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  './vendor/fontawesome/webfonts/fa-solid-900.ttf',
+  './vendor/qrcodejs/qrcode.min.js',
+  './vendor/html5-qrcode/html5-qrcode.min.js'
 ];
 
 const TILE_HOSTS = [
@@ -66,25 +75,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CDN libraries: stale-while-revalidate
-  if (CDN_HOSTS.some((h) => url.hostname.endsWith(h))) {
-    event.respondWith(
-      caches.open(SHELL_CACHE).then(async (cache) => {
-        const cached = await cache.match(req);
-        const fetchPromise = fetch(req)
-          .then((netRes) => {
-            if (netRes && (netRes.ok || netRes.type === 'opaque')) {
-              cache.put(req, netRes.clone());
-            }
-            return netRes;
-          })
-          .catch(() => cached);
-        return cached || fetchPromise;
-      })
-    );
-    return;
-  }
-
   // Same-origin app shell: network-first with cache fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
@@ -96,7 +86,7 @@ self.addEventListener('fetch', (event) => {
           }
           return netRes;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
     );
   }
 });

@@ -2,7 +2,7 @@
 <html lang="en" class="h-full bg-slate-950 text-slate-100">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,37 +12,15 @@
   <link rel="apple-touch-icon" href="./icon.svg">
   <title>Bear Drive — DriveGrid Tactical Planner</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            tactical: {
-              bg: '#090d14',
-              card: '#111827',
-              border: '#1f2937',
-              stander: '#22c55e',
-              walker: '#f97316',
-              topo: '#06b6d4'
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Leaflet CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <!-- QRCode.js & Html5-QRCode -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- All libraries are bundled in ./vendor so a first visit works offline once cached.
+       Tailwind is prebuilt into vendor/tailwind.css (npm run build:css after changing classes). -->
+  <link rel="stylesheet" href="./vendor/tailwind.css">
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <script src="./vendor/leaflet/leaflet.js"></script>
+  <link rel="stylesheet" href="./vendor/fontawesome/css/fontawesome.min.css">
+  <link rel="stylesheet" href="./vendor/fontawesome/css/solid.min.css">
+  <script src="./vendor/qrcodejs/qrcode.min.js"></script>
+  <script src="./vendor/html5-qrcode/html5-qrcode.min.js"></script>
 
   <style>
     /* Custom Scrollbar & Map Polish */
@@ -96,21 +74,52 @@
       #print-sheet { display: block !important; visibility: visible !important; }
     }
     #print-sheet { display: none; }
+
+    /* ==================== PHONE FIXES ==================== */
+    /* Glove-friendly 44px minimum tap targets */
+    button, .leaflet-control-zoom a, .leaflet-control-layers-toggle {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .leaflet-control-zoom a { line-height: 44px !important; width: 44px !important; height: 44px !important; font-size: 20px !important; }
+    .leaflet-touch .leaflet-control-layers-toggle { width: 44px; height: 44px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    /* Phone menu (header overflow) */
+    #phone-menu { display: none; }
+    #phone-menu.open { display: flex; }
+
+    /* Bigger, readable text on phones */
+    @media (max-width: 640px) {
+      body { font-size: 15px; }
+      .text-\[8px\], .text-\[9px\], .text-\[10px\] { font-size: 12px !important; line-height: 1.35 !important; }
+      .text-\[11px\], .text-xs { font-size: 14px !important; line-height: 1.4 !important; }
+      .leaflet-popup-content { font-size: 14px; }
+      .leaflet-popup-content input { font-size: 16px !important; } /* 16px stops iOS auto-zoom on focus */
+      input, textarea, select { font-size: 16px !important; }
+      #header-desktop-actions { display: none !important; }
+      #btn-phone-menu { display: flex !important; }
+    }
+    #btn-phone-menu { display: none; }
+
+    /* Respect notches / home indicator */
+    #app-header { padding-top: max(0.5rem, env(safe-area-inset-top)); }
+    #app-bottom-bar { padding-bottom: max(0.625rem, env(safe-area-inset-bottom)); }
   </style>
 </head>
 <body class="h-full flex flex-col font-sans overflow-hidden select-none bg-slate-950">
 
   <!-- TOP HEADER / STATUS BAR -->
-  <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 z-20 shadow-lg shrink-0">
+  <header id="app-header" class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 relative z-[1500] shadow-lg shrink-0">
     <!-- Brand / WMU Selector -->
     <div class="flex items-center gap-2 min-w-0">
-      <div class="bg-amber-500/20 text-amber-400 p-1.5 rounded-lg border border-amber-500/40 shrink-0">
+      <div class="bg-amber-500/20 text-amber-400 p-1.5 rounded-lg border border-amber-500/40 shrink-0" aria-hidden="true">
         <i class="fa-solid fa-crosshairs text-base"></i>
       </div>
       <div class="min-w-0">
         <div class="text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5">
           <span class="truncate">Bear Drive</span>
-          <button id="btn-wmu-selector" onclick="openWMUModal()" class="bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location">
+          <button id="btn-wmu-selector" onclick="openWMUModal()" class="min-h-0 min-w-0 bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU or Search Location" aria-label="Change WMU or location">
             <span id="header-wmu-badge">WMU 2F</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
           </button>
@@ -118,7 +127,7 @@
         <p class="text-[10px] text-slate-400 flex items-center gap-1 truncate">
           <span id="header-area-name" class="truncate">East Hickory Creek</span>
           <span>•</span>
-          <button id="wind-status-pill" onclick="cycleWindDirection()" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer shrink-0" title="Tap to cycle wind direction">
+          <button id="wind-status-pill" onclick="cycleWindDirection()" class="min-h-0 min-w-0 text-amber-400 hover:text-amber-300 font-medium cursor-pointer shrink-0" title="Tap to cycle wind direction" aria-label="Wind direction, tap to change">
             <i class="fa-solid fa-wind text-[9px]"></i> <span id="wind-status-text">12 mph NW</span>
           </button>
         </p>
@@ -128,8 +137,8 @@
     <!-- Live GPS, Crew Cap & Quick Tools -->
     <div class="flex items-center gap-1.5 shrink-0">
       <!-- Elevation / GPS Pill -->
-      <div id="gps-status-pill" class="hidden sm:flex bg-slate-800/90 border border-slate-700/80 rounded-full px-2.5 py-1 items-center gap-1.5 text-[11px] text-slate-300">
-        <span class="relative flex h-2 w-2">
+      <div id="gps-status-pill" class="hidden md:flex bg-slate-800/90 border border-slate-700/80 rounded-full px-2.5 py-1 items-center gap-1.5 text-[11px] text-slate-300" role="status">
+        <span class="relative flex h-2 w-2" aria-hidden="true">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
         </span>
@@ -137,36 +146,48 @@
       </div>
 
       <!-- Legal PA Cap Badge -->
-      <div id="crew-badge" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center min-w-[60px]">
+      <div id="crew-badge" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center min-w-[60px]" role="status" aria-live="polite">
         <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-none">Crew</div>
-        <div id="crew-count-text" class="text-xs font-mono font-bold text-emerald-400 leading-tight">0 / 25</div>
+        <div id="crew-count-text" class="text-xs font-mono font-bold text-emerald-400 leading-tight" aria-label="Crew count">0 / 25</div>
       </div>
 
-      <!-- QR Sync -->
-      <button id="btn-open-sync" onclick="openQRModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Zero-Signal QR Sync">
-        <i class="fa-solid fa-qrcode text-sm text-cyan-400"></i>
-      </button>
+      <!-- Wide screens: buttons shown inline -->
+      <div id="header-desktop-actions" class="flex items-center gap-1.5">
+        <button id="btn-open-sync" onclick="openQRModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Zero-Signal QR Sync" aria-label="QR drive sync">
+          <i class="fa-solid fa-qrcode text-sm text-cyan-400" aria-hidden="true"></i>
+        </button>
+        <button onclick="prepareAndPrint()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Print Hood Briefing Sheet" aria-label="Print briefing sheet">
+          <i class="fa-solid fa-print text-sm text-slate-300" aria-hidden="true"></i>
+        </button>
+        <button id="btn-open-drawer" onclick="openToolsDrawer()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="Drives, GPX, Offline Cache & Field Tools" aria-label="Open tools">
+          <i class="fa-solid fa-sliders text-sm" aria-hidden="true"></i>
+          <span class="hidden md:inline text-[11px] font-bold">Tools</span>
+        </button>
+      </div>
 
-      <!-- Print Briefing Sheet -->
-      <button onclick="prepareAndPrint()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Print Hood Briefing Sheet">
-        <i class="fa-solid fa-print text-sm text-slate-300"></i>
-      </button>
-
-      <!-- Tactical Tools & Drives Drawer -->
-      <button id="btn-open-drawer" onclick="openToolsDrawer()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 p-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition" title="Drives, GPX, Offline Cache & Field Tools">
-        <i class="fa-solid fa-sliders text-sm"></i>
-        <span class="hidden md:inline text-[11px] font-bold">Tools</span>
-      </button>
+      <!-- Phones: one menu button -->
+      <div class="relative">
+        <button id="btn-phone-menu" onclick="togglePhoneMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded-lg items-center justify-center" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="phone-menu">
+          <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
+        </button>
+        <div id="phone-menu" role="menu" class="absolute right-0 top-full mt-2 w-60 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl flex-col p-1.5 z-[2300]">
+          <button role="menuitem" onclick="closePhoneMenu(); openToolsDrawer()" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-800 text-amber-300 font-bold flex items-center gap-3"><i class="fa-solid fa-sliders w-5" aria-hidden="true"></i> Tools &amp; Saved Drives</button>
+          <button role="menuitem" onclick="closePhoneMenu(); openQRModal()" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-800 text-cyan-300 font-bold flex items-center gap-3"><i class="fa-solid fa-qrcode w-5" aria-hidden="true"></i> QR Drive Sync</button>
+          <button role="menuitem" onclick="closePhoneMenu(); prepareAndPrint()" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-200 font-bold flex items-center gap-3"><i class="fa-solid fa-print w-5" aria-hidden="true"></i> Print Briefing Sheet</button>
+          <button role="menuitem" onclick="closePhoneMenu(); openWMUModal()" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-800 text-slate-200 font-bold flex items-center gap-3"><i class="fa-solid fa-map-location-dot w-5" aria-hidden="true"></i> Change WMU / Location</button>
+          <button role="menuitem" onclick="closePhoneMenu(); cycleWindDirection()" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-800 text-amber-300 font-bold flex items-center gap-3"><i class="fa-solid fa-wind w-5" aria-hidden="true"></i> Turn Wind 45°</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <!-- MAIN MAP CONTAINER (85%+ Height) -->
   <main id="map-container" class="relative flex-1 w-full overflow-hidden bg-slate-950">
-    <div id="map" class="w-full h-full"></div>
+    <div id="map" class="w-full h-full" role="application" aria-label="Drive map"></div>
 
     <!-- CROSSFIRE SAFETY ALERT BANNER -->
-    <div id="crossfire-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1050] hidden bg-red-950/95 border-2 border-red-500 text-red-100 text-xs font-bold px-3.5 py-2 rounded-xl shadow-2xl flex items-center gap-2 backdrop-blur-md max-w-[92vw]">
-      <i class="fa-solid fa-triangle-exclamation text-red-400 animate-pulse text-sm shrink-0"></i>
+    <div id="crossfire-banner" role="alert" aria-live="assertive" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1050] hidden bg-red-950/95 border-2 border-red-500 text-red-100 text-xs font-bold px-3.5 py-2 rounded-xl shadow-2xl flex items-center gap-2 backdrop-blur-md max-w-[92vw]">
+      <i class="fa-solid fa-triangle-exclamation text-red-400 animate-pulse text-sm shrink-0" aria-hidden="true"></i>
       <span id="crossfire-banner-text" class="leading-tight">Crossfire alert detected!</span>
     </div>
 
@@ -174,7 +195,7 @@
     <div id="mode-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] hidden bg-slate-900/90 border-2 border-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-2xl flex items-center gap-2 backdrop-blur-md">
       <span id="mode-banner-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
       <span id="mode-banner-text">Tap map to place Stander</span>
-      <button onclick="cancelPlacementMode()" class="ml-1 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      <button onclick="cancelPlacementMode()" class="ml-1 text-slate-400 hover:text-white" aria-label="Cancel placing"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
 
     <!-- Drive Telemetry Pill (Push Distance & Est. Time) -->
@@ -191,32 +212,32 @@
     </div>
 
     <!-- Floating Tactical Toast / Tactical Summary -->
-    <div id="tactical-toast" class="absolute bottom-4 left-16 right-3 sm:left-auto sm:right-3 sm:w-80 z-[1000] bg-slate-900/95 border border-slate-700/90 text-slate-200 p-2.5 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300 hidden">
+    <div id="tactical-toast" role="status" aria-live="polite" class="absolute bottom-4 left-16 right-3 sm:left-auto sm:right-3 sm:w-80 z-[1000] bg-slate-900/95 border border-slate-700/90 text-slate-200 p-2.5 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300 hidden">
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-2 text-xs font-bold text-amber-400">
           <i class="fa-solid fa-compass-drafting text-sm"></i>
-          <span id="toast-title">Hunt Drive Generated</span>
+          <span id="toast-title"></span>
         </div>
-        <button onclick="closeToast()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeToast()" class="text-slate-400 hover:text-white text-xs" aria-label="Close message"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
-      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Standers placed on downwind pinch points; Walkers placed upwind with directional push vectors.</p>
+      <p id="toast-desc" class="text-[11px] text-slate-300 mt-1 leading-snug"></p>
     </div>
 
     <!-- Map Floating Action Buttons (Left Stack) -->
     <div class="absolute bottom-4 left-3 z-[1000] flex flex-col gap-2">
-      <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode">
+      <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-11 h-11 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode" aria-label="Red-light night mode">
         <i class="fa-solid fa-moon text-base"></i>
       </button>
-      <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
+      <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-11 h-11 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing" aria-label="Measure distance and bearing">
         <i class="fa-solid fa-ruler text-base"></i>
       </button>
-      <button id="btn-rally-pin" onclick="setPlacementMode('rally')" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-sky-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Truck / Rally Point">
+      <button id="btn-rally-pin" onclick="setPlacementMode('rally')" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-sky-400 w-11 h-11 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Truck / Rally Point" aria-label="Drop truck or rally point">
         <i class="fa-solid fa-truck-pickup text-base"></i>
       </button>
-      <button onclick="centerOnUser()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Center My Position">
+      <button onclick="centerOnUser()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-emerald-400 w-11 h-11 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Center My Position" aria-label="Center map on me">
         <i class="fa-solid fa-location-crosshairs text-lg"></i>
       </button>
-      <button onclick="enableSimulatedGPS()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Simulated GPS Marker">
+      <button onclick="enableSimulatedGPS()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-400 w-11 h-11 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Simulated GPS Marker" aria-label="Set test GPS position at map center">
         <i class="fa-solid fa-street-view text-lg"></i>
       </button>
     </div>
@@ -224,6 +245,13 @@
 
   <!-- GLOVE-FRIENDLY BOTTOM CONTROL BAR -->
   <footer id="app-bottom-bar" class="bg-slate-900 border-t border-slate-800 p-2.5 z-20 shrink-0">
+    <!-- START DRIVE: safety alerts go live only after the captain taps this -->
+    <div class="max-w-4xl mx-auto mb-2">
+      <button id="btn-start-drive" onclick="toggleDriveStarted()" class="hidden w-full rounded-xl py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 border transition active:scale-95 bg-emerald-600 hover:bg-emerald-500 border-emerald-300/50 text-white" aria-pressed="false">
+        <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+        <span id="btn-start-drive-text">Start Drive</span>
+      </button>
+    </div>
     <div class="max-w-4xl mx-auto grid grid-cols-5 gap-1.5 sm:gap-2">
 
       <!-- + STANDER BUTTON -->
@@ -263,7 +291,7 @@
   <input type="file" id="gpx-file-input" accept=".gpx,application/gpx+xml,text/xml" class="hidden" onchange="handleGPXImport(event)">
 
   <!-- ==================== SLIDE-OVER TACTICAL TOOLS DRAWER ==================== -->
-  <div id="tools-drawer-backdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[2100] hidden flex justify-end" onclick="if(event.target===this) closeToolsDrawer()">
+  <div id="tools-drawer-backdrop" role="dialog" aria-modal="true" aria-label="Tools" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[2100] hidden flex justify-end" onclick="if(event.target===this) closeToolsDrawer()">
     <aside id="tools-drawer" class="w-full max-w-sm bg-slate-900 border-l border-slate-800 h-full flex flex-col shadow-2xl overflow-hidden">
       <!-- Drawer Header -->
       <div class="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -273,8 +301,8 @@
           </h3>
           <p class="text-[11px] text-slate-400">Drives, GPX, Offline Maps, Weather &amp; Safety</p>
         </div>
-        <button onclick="closeToolsDrawer()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm">
-          <i class="fa-solid fa-xmark"></i>
+        <button onclick="closeToolsDrawer()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm" aria-label="Close tools">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -303,6 +331,9 @@
           </div>
           <div class="text-[10px] text-slate-400">
             PA legal big-game shooting hours: 30 min before sunrise to 30 min after sunset (calculated offline for map center).
+          </div>
+          <div class="text-[10px] text-slate-300 bg-slate-900 border border-slate-800 rounded-lg p-2">
+            Drives are for <strong>deer and bear only</strong> — not elk or turkey. 58 Pa. Code § 141.42 caps a deer or bear drive at 25 people.
           </div>
         </section>
 
@@ -345,8 +376,8 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
             <i class="fa-solid fa-walkie-talkie"></i> Camp Radio &amp; Drive Notes
           </h4>
-          <input id="input-radio-channel" type="text" placeholder="Radio Ch (e.g. GMRS Ch 16 / MURS 151.820)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
-          <textarea id="input-drive-notes" rows="2" placeholder="Drive notes (e.g. Push starts 08:30 sharp, hold fire near cabin road)" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"></textarea>
+          <input id="input-radio-channel" type="text" placeholder="Radio Ch (e.g. GMRS Ch 16 / MURS 151.820)" aria-label="Radio channel" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+          <textarea id="input-drive-notes" rows="2" placeholder="Drive notes (e.g. Push starts 08:30 sharp, hold fire near cabin road)" aria-label="Drive notes" oninput="updateCampMeta()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"></textarea>
         </section>
 
         <!-- 5. Saved Camp Drives Library -->
@@ -355,7 +386,7 @@
             <i class="fa-solid fa-folder-open"></i> Saved Camp Drives
           </h4>
           <div class="flex gap-1.5">
-            <input id="input-drive-name" type="text" placeholder="Drive name (e.g. Upper Bench Push)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
+            <input id="input-drive-name" type="text" placeholder="Drive name (e.g. Upper Bench Push)" aria-label="Drive name" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
             <button id="btn-save-drive" onclick="saveNamedDrive()" class="bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">Save</button>
           </div>
           <div id="saved-drives-list" class="space-y-1.5 max-h-48 overflow-y-auto">
@@ -370,7 +401,7 @@
   <!-- ==================== MODALS & OVERLAYS ==================== -->
 
   <!-- 0. PA WMU & LOCATION SELECTOR MODAL -->
-  <div id="wmu-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2200] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeWMUModal()">
+  <div id="wmu-modal" role="dialog" aria-modal="true" aria-label="Choose WMU or location" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2200] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeWMUModal()">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div>
@@ -379,12 +410,12 @@
           </h3>
           <p class="text-[11px] text-slate-400">Select any Pennsylvania Wildlife Management Unit or search a town / lat,lng</p>
         </div>
-        <button onclick="closeWMUModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeWMUModal()" class="text-slate-400 hover:text-white" aria-label="Close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
       </div>
 
       <!-- Search / Jump Bar -->
       <div class="p-3 border-b border-slate-800 flex gap-2 shrink-0">
-        <input id="wmu-search-input" type="text" placeholder="Filter WMU (e.g. 2G, Potter) or enter place / lat, lng..." oninput="renderWMUGrid()" onkeydown="if(event.key==='Enter') searchCustomLocation()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+        <input id="wmu-search-input" type="text" placeholder="Filter WMU (e.g. 2G, Potter) or enter place / lat, lng..." aria-label="Search WMU or place" oninput="renderWMUGrid()" onkeydown="if(event.key==='Enter') searchCustomLocation()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
         <button id="btn-jump-location" onclick="searchCustomLocation()" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0">
           <i class="fa-solid fa-magnifying-glass"></i> Go
         </button>
@@ -398,14 +429,14 @@
   </div>
 
   <!-- 1. WALK-TO-STAND NAVIGATION HUD MODAL -->
-  <div id="hud-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-lg z-[2000] hidden flex flex-col justify-between p-4 text-slate-100">
+  <div id="hud-modal" role="dialog" aria-modal="true" aria-label="Walk to stand" class="fixed inset-0 bg-slate-950/90 backdrop-blur-lg z-[2000] hidden flex flex-col justify-between p-4 text-slate-100">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
       <div>
         <span class="text-[10px] uppercase font-bold tracking-widest text-emerald-400">Tactical HUD Navigation</span>
         <h2 id="hud-target-title" class="text-xl font-extrabold text-white">Stander 1 (Ridge Notch)</h2>
       </div>
-      <button onclick="closeHUD()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl text-sm">
-        <i class="fa-solid fa-xmark text-lg"></i>
+      <button onclick="closeHUD()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl text-sm" aria-label="Close navigation">
+        <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
       </button>
     </div>
 
@@ -444,13 +475,13 @@
   </div>
 
   <!-- 2. ZERO-SIGNAL QR SYNC MODAL -->
-  <div id="qr-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2000] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeQRModal()">
+  <div id="qr-modal" role="dialog" aria-modal="true" aria-label="QR drive sync" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2000] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeQRModal()">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-4 shadow-2xl flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <h3 class="text-base font-bold text-white flex items-center gap-2">
           <i class="fa-solid fa-qrcode text-cyan-400"></i> Zero-Signal Drive Sync
         </h3>
-        <button onclick="closeQRModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeQRModal()" class="text-slate-400 hover:text-white" aria-label="Close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
       </div>
 
       <div class="grid grid-cols-2 gap-2 my-3 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -460,7 +491,7 @@
 
       <!-- Tab Content 1: Captain QR -->
       <div id="qr-show-container" class="flex flex-col items-center justify-center py-2">
-        <div id="qrcode-canvas-box" class="p-3 bg-white rounded-xl shadow-lg min-w-[214px] min-h-[214px] flex items-center justify-center"></div>
+        <div id="qrcode-canvas-box" role="img" aria-label="Drive sync QR code" class="p-2 bg-white rounded-xl shadow-lg flex items-center justify-center"></div>
         <p class="text-xs text-slate-400 text-center mt-3 leading-snug">
           Crew members can scan this QR code offline to load Standers, Walkers, Rally point, and Radio info.
         </p>
@@ -471,28 +502,32 @@
 
       <!-- Tab Content 2: Crew Scanner + Manual Code Paste -->
       <div id="qr-scan-container" class="hidden flex flex-col items-center justify-center py-2 space-y-2">
-        <div id="reader" class="w-full h-52 bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center text-xs text-slate-400 px-4 text-center"></div>
+        <div id="reader" class="w-full h-44 sm:h-52 bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center text-xs text-slate-400 px-4 text-center"></div>
         <div class="w-full flex gap-1.5">
-          <input id="paste-sync-code" type="text" placeholder="Or paste drive sync JSON code here..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
+          <input id="paste-sync-code" type="text" placeholder="Or paste drive sync JSON code here..." aria-label="Paste sync code" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
           <button onclick="importSyncCodeText()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Load</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. PA TITLE 34 LEGAL WARNING MODAL (§ 2324 Limit) -->
-  <div id="legal-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2500] hidden flex items-center justify-center p-4">
+  <!-- 3. PA DRIVE SIZE LIMIT MODAL (58 Pa. Code § 141.42) -->
+  <div id="legal-modal" role="dialog" aria-modal="true" aria-label="Drive size limit" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[2500] hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-red-500 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center">
       <div class="w-14 h-14 bg-red-500/20 text-red-500 border border-red-500/40 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
         <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
-      <h3 class="text-lg font-extrabold text-white">PA Title 34 § 2324 Limit</h3>
+      <h3 class="text-lg font-extrabold text-white">58 Pa. Code § 141.42 Limit</h3>
       <p class="text-xs text-slate-300 mt-2 leading-relaxed">
-        Pennsylvania Game Commission law strictly limits big game hunting drives to a maximum of <strong class="text-red-400">25 participants</strong>.
+        Pennsylvania limits a deer or bear drive to a maximum of <strong class="text-red-400">25 people</strong>.
       </p>
-      <div class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono">
+      <div id="legal-modal-status" class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono">
         Current Crew Limit Reached: 25 / 25
       </div>
+      <div id="legal-modal-skipped" class="hidden bg-slate-950/70 border border-slate-700 rounded-xl p-2.5 mt-2 text-[11px] text-slate-200 text-left max-h-40 overflow-y-auto"></div>
+      <p class="text-[11px] text-slate-400 mt-3 leading-snug">
+        Bear Drive is for <strong class="text-slate-200">deer and bear drives only</strong> — not elk or turkey.
+      </p>
       <button onclick="closeLegalModal()" class="w-full mt-4 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
         Acknowledge &amp; Dismiss
       </button>
@@ -532,7 +567,8 @@
     <div class="mt-8 border-t border-gray-300 pt-4">
       <h3 class="font-bold text-sm mb-1">SAFETY &amp; REGULATORY DIRECTIVES:</h3>
       <p class="text-xs text-gray-600">
-        • PA Title 34 § 2324 Compliant (Max 25 hunters per drive; 250 sq. in. fluorescent orange required during firearms bear season).<br>
+        • 58 Pa. Code § 141.42: no more than 25 people in a deer or bear drive. This plan is for deer and bear only — not elk or turkey.<br>
+        • 250 sq. in. fluorescent orange required during firearms bear season.<br>
         • All Standers must maintain visual field &amp; adhere strictly to assigned 45° safety sectors.<br>
         • Walkers advance in uniform vector line toward Stander post coordinates and announce approach before closing within 100 yds.
       </p>
@@ -604,6 +640,15 @@
     let activeHUDTarget = null;
     let toastTimer = null;
 
+    // Drive lifecycle: the crossfire banner stays hidden while planning and after a
+    // restore/import, and only goes live once the captain taps Start Drive.
+    let driveStarted = false;
+
+    // While restoring or importing, people over the 25 limit are collected here
+    // (instead of popping a modal per person) and reported once at the end.
+    let importSkipped = null;
+    const DRIVE_LIMIT = 25;
+
     // QR & PWA
     let html5QrScanner = null;
     let qrScannerRunning = false;
@@ -627,7 +672,46 @@
       renderSavedDrives();
       registerPWA();
       updateCachedTileCount();
+      updateStartDriveButton();
+      setupResizeHandling();
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('phone-menu');
+        if (menu.classList.contains('open') && !e.target.closest('#phone-menu') && !e.target.closest('#btn-phone-menu')) {
+          closePhoneMenu();
+        }
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePhoneMenu(); });
     };
+
+    // ==================== PHONE: MENU & MAP REDRAW ON RESIZE ====================
+    function togglePhoneMenu() {
+      const menu = document.getElementById('phone-menu');
+      const open = menu.classList.toggle('open');
+      document.getElementById('btn-phone-menu').setAttribute('aria-expanded', String(open));
+    }
+
+    function closePhoneMenu() {
+      document.getElementById('phone-menu').classList.remove('open');
+      document.getElementById('btn-phone-menu').setAttribute('aria-expanded', 'false');
+    }
+
+    function setupResizeHandling() {
+      let t = null;
+      const redraw = () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          if (map) map.invalidateSize();
+          if (!document.getElementById('qr-modal').classList.contains('hidden') &&
+              !document.getElementById('qr-show-container').classList.contains('hidden')) {
+            generateQRCode();
+          }
+        }, 150);
+      };
+      window.addEventListener('resize', redraw);
+      window.addEventListener('orientationchange', redraw);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', redraw);
+      if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(document.getElementById('map-container'));
+    }
 
     function initMap() {
       map = L.map('map', {
@@ -1124,7 +1208,7 @@
     }
 
     function setPlacementMode(mode) {
-      if (mode !== 'rally' && standers.length + walkers.length >= 25) {
+      if (mode !== 'rally' && standers.length + walkers.length >= DRIVE_LIMIT) {
         openLegalModal();
         return;
       }
@@ -1164,7 +1248,7 @@
         return;
       }
 
-      if (standers.length + walkers.length >= 25) {
+      if (standers.length + walkers.length >= DRIVE_LIMIT) {
         openLegalModal();
         cancelPlacementMode();
         return;
@@ -1238,8 +1322,18 @@
     }
 
     // ==================== CREW CREATION, EDITING & SAFETY SECTORS ====================
+    // Returns true if the person was added. At the 25-person limit: during a
+    // restore/import the name is noted for one summary message; otherwise the
+    // limit modal opens.
+    function crewIsFull(label) {
+      if (standers.length + walkers.length < DRIVE_LIMIT) return false;
+      if (importSkipped) importSkipped.push(label);
+      else openLegalModal();
+      return true;
+    }
+
     function addStander(lat, lng, customTitle = null, skipSave = false, meta = {}) {
-      if (standers.length + walkers.length >= 25) { openLegalModal(); return; }
+      if (crewIsFull(`${meta.hunter || customTitle || 'Stander'} (Stander)`)) return false;
 
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const num = standers.length + 1;
@@ -1281,12 +1375,14 @@
 
       bindCrewPopup(standerObj, 'stander');
       updateCrewBadge();
+      updateStartDriveButton();
       updateAllWalkerVectors();
       if (!skipSave) saveState();
+      return true;
     }
 
     function addWalker(lat, lng, customTitle = null, skipSave = false, meta = {}) {
-      if (standers.length + walkers.length >= 25) { openLegalModal(); return; }
+      if (crewIsFull(`${meta.hunter || customTitle || 'Walker'} (Walker)`)) return false;
 
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const num = walkers.length + 1;
@@ -1328,8 +1424,10 @@
 
       bindCrewPopup(walkerObj, 'walker');
       updateCrewBadge();
+      updateStartDriveButton();
       updateAllWalkerVectors();
       if (!skipSave) saveState();
+      return true;
     }
 
     function getStanderBearing(stander) {
@@ -1407,7 +1505,8 @@
             const diff = angleDiffDeg(sectorBrg, brgToTarget);
             if (diff <= 24) {
               s.hasCrossfire = true;
-              hazards.push(`${s.hunter || s.title} sector overlaps ${t.label} (${Math.round(distYds)} yds)`);
+              // Safety alerts describe hunter positions only — never game.
+              hazards.push(`${s.hunter || s.title}'s shooting lane points at hunter ${t.label} (${Math.round(distYds)} yds)`);
               break;
             }
           }
@@ -1417,11 +1516,51 @@
 
       const banner = document.getElementById('crossfire-banner');
       const bannerText = document.getElementById('crossfire-banner-text');
-      if (hazards.length > 0) {
-        bannerText.innerText = `CROSSFIRE WARNING: ${hazards[0]}${hazards.length > 1 ? ` (+${hazards.length - 1} more)` : ''} — Rotate sector or move pin.`;
+      // Red sectors still draw while planning; the banner waits for Start Drive.
+      if (driveStarted && hazards.length > 0) {
+        bannerText.innerText = `CROSSFIRE WARNING: ${hazards[0]}${hazards.length > 1 ? ` (+${hazards.length - 1} more)` : ''} — Rotate the lane or move a hunter's pin.`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
+      }
+      return hazards;
+    }
+
+    // ==================== START DRIVE ====================
+    function toggleDriveStarted() {
+      if (!driveStarted && standers.length === 0) return;
+      driveStarted = !driveStarted;
+      updateStartDriveButton();
+      const hazards = checkCrossfireSafety();
+      if (driveStarted) {
+        showToast('Drive Started', hazards.length
+          ? `Safety alerts are live. ${hazards.length} crossfire warning${hazards.length > 1 ? 's' : ''} — fix before anyone moves.`
+          : 'Safety alerts are live. No crossfire between hunter positions.');
+      } else {
+        showToast('Drive Ended', 'Back to planning. Crossfire banner paused until you tap Start Drive.');
+      }
+    }
+
+    function resetDriveStarted() {
+      driveStarted = false;
+      document.getElementById('crossfire-banner').classList.add('hidden');
+      updateStartDriveButton();
+    }
+
+    function updateStartDriveButton() {
+      const btn = document.getElementById('btn-start-drive');
+      if (!btn) return;
+      const text = document.getElementById('btn-start-drive-text');
+      btn.classList.toggle('hidden', standers.length === 0 && !driveStarted);
+      btn.setAttribute('aria-pressed', String(driveStarted));
+      if (driveStarted) {
+        text.innerText = 'Drive Live — Tap to End';
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-300/50');
+        btn.classList.add('bg-red-700', 'hover:bg-red-600', 'border-red-300/50');
+      } else {
+        text.innerText = 'Start Drive';
+        btn.classList.remove('bg-red-700', 'hover:bg-red-600', 'border-red-300/50');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-300/50');
       }
     }
 
@@ -1562,6 +1701,7 @@
         }
       }
       updateCrewBadge();
+      if (standers.length === 0) resetDriveStarted();
       updateAllWalkerVectors();
       saveState();
     }
@@ -1687,7 +1827,15 @@
 
     // ==================== 1-TAP GENERATE HUNT ENGINE ====================
     function generateHuntDrive() {
-      confirmClearAll(false);
+      // Never wipe a drive without asking. The truck / rally point is kept on
+      // purpose: it marks where the crew parked, not part of the drive layout.
+      if (standers.length > 0 || walkers.length > 0) {
+        const keepNote = rallyPoint ? '\n\nYour truck / rally point will stay where it is.' : '';
+        if (!confirm(`Replace the current drive?\n\nThis removes ${standers.length} stander${standers.length === 1 ? '' : 's'} and ${walkers.length} walker${walkers.length === 1 ? '' : 's'} and places a new drive.${keepNote}`)) {
+          return;
+        }
+      }
+      clearDrive({ keepRally: true });
 
       const center = map.getCenter();
       const upwindRad = currentWindAngle * (Math.PI / 180);
@@ -1722,12 +1870,19 @@
       saveState();
       const windSector = getCompassSector(currentWindAngle);
       const pushSector = getCompassSector((currentWindAngle + 180) % 360);
-      showToast("Tactical Drive Generated", `4 Standers placed downwind (${pushSector}); 3 Walkers placed upwind (${windSector}) with push arrows.`);
+      showToast("Tactical Drive Generated", `4 Standers placed downwind (${pushSector}); 3 Walkers placed upwind (${windSector}) with push arrows.${rallyPoint ? ' Truck / rally point kept.' : ''}`);
     }
 
-    function confirmClearAll(promptUser = true) {
-      if (promptUser && standers.length === 0 && walkers.length === 0 && topoPins.length === 0 && !rallyPoint) return;
+    // Clear button: asks first, then removes everything including the rally point.
+    function confirmClearAll() {
+      if (standers.length === 0 && walkers.length === 0 && topoPins.length === 0 && !rallyPoint) return;
+      if (!confirm('Clear the whole drive?\n\nThis removes all standers, walkers, terrain pins and the truck / rally point.')) return;
+      clearDrive({ keepRally: false });
+    }
 
+    // Removes the drive from the map. keepRally decides the truck / rally point
+    // explicitly so each caller makes that choice on purpose.
+    function clearDrive({ keepRally }) {
       standers.forEach(s => {
         map.removeLayer(s.marker);
         if (s.sectorPolygon) map.removeLayer(s.sectorPolygon);
@@ -1741,16 +1896,30 @@
 
       standers = [];
       walkers = [];
-      if (promptUser && rallyPoint) {
+      if (!keepRally && rallyPoint) {
         map.removeLayer(rallyPoint.marker);
         rallyPoint = null;
       }
       clearTopoPins();
       clearMeasureLayers();
-      document.getElementById('crossfire-banner').classList.add('hidden');
+      resetDriveStarted();
       updateCrewBadge();
       updateDriveMetrics();
       saveState();
+    }
+
+    // ==================== RESTORE / IMPORT BATCHES ====================
+    // Wrap every restore or import: adds everyone allowed, then shows ONE message
+    // naming anyone left out over the 25-person limit.
+    function beginImportBatch() {
+      importSkipped = [];
+    }
+
+    function endImportBatch(sourceLabel) {
+      const skipped = importSkipped || [];
+      importSkipped = null;
+      if (skipped.length > 0) openLegalModal(skipped, sourceLabel);
+      return skipped.length;
     }
 
     // ==================== GPX EXPORT & IMPORT ====================
@@ -1828,7 +1997,9 @@
             return;
           }
 
-          confirmClearAll(false);
+          // An imported file replaces the drive, rally point included (the file carries its own).
+          clearDrive({ keepRally: false });
+          beginImportBatch();
           const importedBounds = [];
           let sCount = 0, wCount = 0;
 
@@ -1845,11 +2016,9 @@
             if (type.includes('rally') || /truck|rally|camp/i.test(name)) {
               setRallyPoint(lat, lng, name || 'Truck / Rally Point', true);
             } else if (type.includes('walker') || /^w\d|walker|driver|pusher/i.test(name)) {
-              addWalker(lat, lng, name || undefined, true, { note: desc });
-              wCount++;
+              if (addWalker(lat, lng, name || undefined, true, { note: desc })) wCount++;
             } else if (!type.includes('topo')) {
-              addStander(lat, lng, name || undefined, true, { note: desc });
-              sCount++;
+              if (addStander(lat, lng, name || undefined, true, { note: desc })) sCount++;
             }
           });
 
@@ -1858,8 +2027,10 @@
             map.fitBounds(importedBounds, { padding: [50, 50], maxZoom: 15 });
           }
           closeToolsDrawer();
-          showToast('GPX Imported!', `Loaded ${sCount} Standers and ${wCount} Walkers from ${file.name}.`);
+          const left = endImportBatch(`GPX file ${file.name}`);
+          showToast('GPX Imported!', `Loaded ${sCount} Standers and ${wCount} Walkers from ${file.name}.${left ? ` ${left} left out (over 25).` : ''}`);
         } catch (err) {
+          importSkipped = null;
           showToast('GPX Import Error', 'Could not parse that GPX XML file.');
         }
         event.target.value = '';
@@ -1923,7 +2094,9 @@
       const d = drives.find(x => x.id === id);
       if (!d) return;
 
-      confirmClearAll(false);
+      // A saved drive replaces the current one, rally point included.
+      clearDrive({ keepRally: false });
+      beginImportBatch();
       if (d.wmu) {
         currentWMU = d.wmu;
         applyWMUHeader();
@@ -1946,7 +2119,8 @@
 
       saveState();
       closeToolsDrawer();
-      showToast('Drive Loaded', `Loaded "${d.name}" (${standers.length} Standers, ${walkers.length} Walkers).`);
+      const left = endImportBatch(`saved drive "${d.name}"`);
+      showToast('Drive Loaded', `Loaded "${d.name}" (${standers.length} Standers, ${walkers.length} Walkers).${left ? ` ${left} left out (over 25).` : ''}`);
     }
 
     function deleteNamedDrive(id) {
@@ -2020,11 +2194,16 @@
         document.getElementById('input-drive-notes').value = driveNotes;
 
         if (data.rally) setRallyPoint(data.rally.lat, data.rally.lng, data.rally.title, true);
+        beginImportBatch();
         if (Array.isArray(data.s)) data.s.forEach(s => addStander(s.lat, s.lng, s.title, true, s));
         if (Array.isArray(data.w)) data.w.forEach(w => addWalker(w.lat, w.lng, w.title, true, w));
+        if (endImportBatch('your last drive') > 0) saveState();
       } catch (e) {
+        importSkipped = null;
         console.warn('Could not restore saved state:', e);
       }
+      // Opening the app never starts a drive: the crossfire banner waits for Start Drive.
+      resetDriveStarted();
     }
 
     // ==================== WALK-TO-STAND HUD NAVIGATION ====================
@@ -2147,10 +2326,12 @@
     function generateQRCode() {
       const container = document.getElementById('qrcode-canvas-box');
       container.innerHTML = "";
+      // Smaller on phones so the modal fits without scrolling
+      const size = Math.max(140, Math.min(180, Math.floor(window.innerWidth * 0.45), Math.floor(window.innerHeight * 0.28)));
       new QRCode(container, {
         text: buildSyncPayload(),
-        width: 190,
-        height: 190,
+        width: size,
+        height: size,
         colorDark: "#090d14",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.L
@@ -2169,7 +2350,9 @@
     function applySyncPayload(decodedText) {
       const data = JSON.parse(decodedText);
       if (data.s || data.w) {
-        confirmClearAll(false);
+        // A synced drive replaces the current one; keep our rally point only if the code has none.
+        clearDrive({ keepRally: !data.rp });
+        beginImportBatch();
         if (data.c) {
           const found = PA_WMUS.find(x => x.code === data.c);
           if (found) { currentWMU = found; applyWMUHeader(); }
@@ -2179,13 +2362,14 @@
           document.getElementById('input-radio-channel').value = radioChannel;
         }
         if (data.rp) setRallyPoint(parseFloat(data.rp[0]), parseFloat(data.rp[1]), 'Truck / Rally Point', true);
-        if (data.s) data.s.forEach(s => addStander(parseFloat(s[1]), parseFloat(s[2]), s[0], true));
-        if (data.w) data.w.forEach(w => addWalker(parseFloat(w[1]), parseFloat(w[2]), w[0], true));
+        if (Array.isArray(data.s)) data.s.forEach(s => addStander(parseFloat(s[1]), parseFloat(s[2]), s[0], true));
+        if (Array.isArray(data.w)) data.w.forEach(w => addWalker(parseFloat(w[1]), parseFloat(w[2]), w[0], true));
         saveState();
         const pts = [...standers, ...walkers].map(p => [p.lat, p.lng]);
         if (pts.length > 0) map.fitBounds(pts, { padding: [55, 55], maxZoom: 15 });
-        showToast("Drive Synced!", `Loaded ${data.s ? data.s.length : 0} Standers and ${data.w ? data.w.length : 0} Walkers.`);
         closeQRModal();
+        const left = endImportBatch('the QR / sync code');
+        showToast("Drive Synced!", `Loaded ${standers.length} Standers and ${walkers.length} Walkers.${left ? ` ${left} left out (over 25).` : ''}`);
         return true;
       }
       return false;
@@ -2209,7 +2393,7 @@
       html5QrScanner = new Html5Qrcode("reader");
       html5QrScanner.start(
         { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 190, height: 190 } },
+        { fps: 10, qrbox: (w, h) => { const q = Math.floor(Math.min(w, h) * 0.75); return { width: q, height: q }; } },
         (decodedText) => {
           try { applySyncPayload(decodedText); } catch (e) { console.error("Invalid QR payload", e); }
         },
@@ -2225,7 +2409,20 @@
     }
 
     // ==================== PA TITLE 34 LEGAL MODAL ====================
-    function openLegalModal() { document.getElementById('legal-modal').classList.remove('hidden'); }
+    function openLegalModal(skipped = null, sourceLabel = '') {
+      const status = document.getElementById('legal-modal-status');
+      const list = document.getElementById('legal-modal-skipped');
+      if (skipped && skipped.length) {
+        status.innerText = `Loaded ${standers.length + walkers.length} / ${DRIVE_LIMIT} from ${sourceLabel}. ${skipped.length} left out:`;
+        list.innerHTML = '<ul class="space-y-0.5">' + skipped.map(n => `<li>• ${escapeHTML(n)}</li>`).join('') + '</ul>';
+        list.classList.remove('hidden');
+      } else {
+        status.innerText = `Current Crew Limit Reached: ${DRIVE_LIMIT} / ${DRIVE_LIMIT}`;
+        list.innerHTML = '';
+        list.classList.add('hidden');
+      }
+      document.getElementById('legal-modal').classList.remove('hidden');
+    }
     function closeLegalModal() { document.getElementById('legal-modal').classList.add('hidden'); }
 
     // ==================== PRINT SHEET PREPARATION ====================
