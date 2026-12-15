@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — PA Statewide Tactical Planner (v2.4.1-pa-statewide)</title>
+  <title>Bear Drive — PA Statewide Tactical Planner (v2.5.0-pa-statewide)</title>
 
   <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
   <link rel="stylesheet" href="./vendor/tailwind.min.css">
@@ -300,6 +300,22 @@
         #hud-compass { width: min(100%, 12rem); }
       }
     }
+
+    /* ==================== SIMPLE MODE (big-text hunter view) ==================== */
+    body.simple-mode #app-bottom-bar,
+    body.simple-mode .planner-only,
+    body.simple-mode .custom-topo-pin { display: none !important; }
+    #simple-bar { display: none; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+    body.simple-mode #simple-bar { display: block; }
+    body.simple-mode #hud-target-title { font-size: 1.75rem; line-height: 2.1rem; white-space: normal; }
+    body.simple-mode #hud-distance-text { font-size: 3.5rem; line-height: 1; }
+    body.simple-mode #btn-confirm-at-stand { font-size: 1.15rem; padding-block: 1.1rem; }
+    body.simple-mode #hud-test-step-row { display: none; }
+    .my-position-ring { animation: pulse-ring 2s infinite ease-in-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .my-position-ring { animation: none; }
+      #hud-rose-ring, #hud-arrow-container { transition: none !important; }
+    }
   </style>
 </head>
 <body class="h-full flex flex-col font-sans overflow-hidden select-none bg-slate-950">
@@ -314,7 +330,7 @@
       <div class="header-location-info min-w-0">
         <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
-          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.4.1-pa-statewide</span>
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.5.0-pa-statewide</span>
           <button id="btn-wmu-selector" onclick="openWMUModal()" class="keep-compact bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU (All 22 Units) or Search Location">
             <span id="header-wmu-badge">WMU 2F • NW • 25-Hunter Cap</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
@@ -347,7 +363,7 @@
       </div>
 
       <!-- Explicit Start / Stop Drive Session Toggle (gates crossfire alerts on initial app open) -->
-      <button id="btn-toggle-drive" onclick="toggleDriveSession()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0" title="Toggle between Planning Mode (quiet checks) and Live Drive Mode (full active alerts)">
+      <button id="btn-toggle-drive" onclick="startDrivePressed()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 transition shrink-0" title="Toggle between Planning Mode (quiet checks) and Live Drive Mode (full active alerts)">
         <i id="drive-toggle-icon" class="fa-solid fa-play text-emerald-400 text-[9px]"></i>
         <span id="drive-toggle-text">Start Drive</span>
       </button>
@@ -363,6 +379,14 @@
         <i class="menu-close-icon fa-solid fa-xmark text-lg" aria-hidden="true"></i>
       </button>
       <nav id="app-navigation" aria-label="Quick tools" class="flex items-center gap-1.5">
+        <button id="btn-simple-mode" onclick="setSimpleMode(!simpleMode)" class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Simple Mode: big-text view for hunters" aria-label="Switch to simple mode">
+          <i class="fa-solid fa-mobile-screen text-sm" aria-hidden="true"></i>
+          <span class="mobile-menu-label simple-toggle-label">Simple mode</span>
+        </button>
+        <button onclick="openDriveSetup()" aria-controls="setup-modal" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Drive Setup checklist" aria-label="Drive setup checklist">
+          <i class="fa-solid fa-list-check text-sm" aria-hidden="true"></i>
+          <span class="mobile-menu-label">Drive setup</span>
+        </button>
         <button id="btn-open-sync" onclick="openQRModal()" aria-controls="qr-modal" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-lg text-xs font-semibold flex items-center justify-center transition" title="Zero-Signal QR Sync">
           <i class="fa-solid fa-qrcode text-sm text-cyan-400" aria-hidden="true"></i>
           <span class="mobile-menu-label">QR sync</span>
@@ -424,7 +448,7 @@
       </div>
 
       <!-- Drive Telemetry Pill (Push Distance & Est. Time; ground is not scored) -->
-      <div id="drive-metrics-pill" class="absolute top-3 left-3 z-[900] hidden bg-slate-900/90 border border-slate-700/90 text-slate-200 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur-md text-[11px] flex items-center gap-2 flex-wrap">
+      <div id="drive-metrics-pill" class="planner-only absolute top-3 left-3 z-[900] hidden bg-slate-900/90 border border-slate-700/90 text-slate-200 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur-md text-[11px] flex items-center gap-2 flex-wrap">
         <div class="flex items-center gap-1.5">
           <i class="fa-solid fa-route text-orange-400"></i>
           <span id="metric-distance" class="font-mono font-bold text-white">-- yds</span>
@@ -459,19 +483,19 @@
       <button id="btn-night-mode" onclick="toggleNightMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-red-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Pre-Dawn Red-Light Mode">
         <i class="fa-solid fa-moon text-base"></i>
       </button>
-      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle real WMU 2F cover, NWI wetlands & USGS NHD stream corridors">
+      <button id="btn-cover-layers" onclick="toggleBearCoverLayers()" class="planner-only bg-slate-900/90 hover:bg-slate-800 border border-emerald-500/60 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Toggle real WMU 2F cover, NWI wetlands & USGS NHD stream corridors">
         <i class="fa-solid fa-layer-group text-base"></i>
       </button>
-      <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
+      <button id="btn-measure-tool" onclick="toggleMeasureMode()" class="planner-only bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-amber-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Measure Distance & Bearing">
         <i class="fa-solid fa-ruler text-base"></i>
       </button>
-      <button id="btn-rally-pin" onclick="setPlacementMode('rally')" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-sky-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Truck / Rally Point">
+      <button id="btn-rally-pin" onclick="setPlacementMode('rally')" class="planner-only bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-sky-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Truck / Rally Point">
         <i class="fa-solid fa-truck-pickup text-base"></i>
       </button>
       <button onclick="centerOnUser()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-emerald-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Center My Position">
         <i class="fa-solid fa-location-crosshairs text-lg"></i>
       </button>
-      <button onclick="enableSimulatedGPS()" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Simulated GPS Marker">
+      <button onclick="enableSimulatedGPS()" class="planner-only bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-cyan-400 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center backdrop-blur-md active:scale-95 transition" title="Drop Simulated GPS Marker">
         <i class="fa-solid fa-street-view text-lg"></i>
       </button>
     </div>
@@ -514,6 +538,29 @@
     </div>
   </footer>
 
+  <!-- SIMPLE MODE BOTTOM BAR (big text for hunters on stand) -->
+  <footer id="simple-bar" class="bg-slate-900 border-t-2 border-slate-700 px-3 pt-3 z-20 shrink-0">
+    <div class="max-w-md mx-auto flex flex-col gap-2">
+      <p id="simple-start-line" class="text-2xl font-black text-center text-white">Drive start time not set</p>
+      <p class="text-lg font-semibold text-center text-slate-300">
+        <span id="simple-me-line">You: not picked yet</span>
+        <button onclick="openMePicker()" class="keep-compact ml-1 text-amber-300 underline font-bold px-2 py-2">Change</button>
+      </p>
+      <p id="simple-drive-state" class="hidden"></p>
+      <button onclick="walkToMyStand()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-4 rounded-2xl font-black text-2xl flex items-center justify-center gap-2 active:scale-95">
+        <i class="fa-solid fa-person-walking" aria-hidden="true"></i> <span id="simple-walk-label">Walk to My Stand</span>
+      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="openDriveSetup()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2">
+          <i class="fa-solid fa-list-check" aria-hidden="true"></i> Drive Setup
+        </button>
+        <button onclick="setSimpleMode(false)" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i> Full Planner
+        </button>
+      </div>
+    </div>
+  </footer>
+
   <!-- Hidden File Input for GPX Import -->
   <input type="file" id="gpx-file-input" accept=".gpx,application/gpx+xml,text/xml" class="hidden" onchange="handleGPXImport(event)">
 
@@ -525,7 +572,7 @@
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-sliders text-amber-400"></i> Statewide PA Tools &amp; Packs
-            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.4.1-pa-statewide</span>
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.5.0-pa-statewide</span>
           </h3>
           <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • All 22 PA WMUs • Offline Packs</p>
         </div>
@@ -848,10 +895,10 @@
       <div id="hud-compass" class="relative w-60 h-60 sm:w-68 sm:h-68 rounded-full border-4 border-slate-800 bg-slate-900 flex items-center justify-center shadow-2xl">
         <!-- Rotating Compass Rose Ring -->
         <div id="hud-rose-ring" class="absolute inset-0 transition-transform duration-200 ease-out pointer-events-none">
-          <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-red-500">N</span>
-          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500">E</span>
-          <span class="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-slate-500">S</span>
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500">W</span>
+          <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-red-500"><span class="hud-dial-letter inline-block">N</span></span>
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500"><span class="hud-dial-letter inline-block">E</span></span>
+          <span class="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-extrabold text-slate-500"><span class="hud-dial-letter inline-block">S</span></span>
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500"><span class="hud-dial-letter inline-block">W</span></span>
         </div>
 
         <div id="hud-arrow-container" class="relative w-full h-full flex items-center justify-center transition-transform duration-200 ease-out">
@@ -870,6 +917,10 @@
         <p id="hud-proximity-status" class="text-xs text-slate-400 font-medium mt-1">In Transit to Assigned Post</p>
         <p id="hud-confirmed-badge" class="hidden text-xs text-amber-300 font-bold mt-1"></p>
       </div>
+      <p id="hud-face-text" class="hidden mt-3 text-xl font-bold text-center text-white max-w-sm leading-snug">
+        <i class="fa-solid fa-eye mr-1 text-emerald-400" aria-hidden="true"></i><span id="hud-face-inner"></span>
+      </p>
+      <p id="hud-northup-help" class="hidden mt-2 text-sm font-semibold text-center text-amber-300 max-w-xs">No compass reading: turn until the red N faces real north, then follow the arrow.</p>
     </div>
 
     <!-- One-Tap "I'm at My Stand" Confirmation + Controls -->
@@ -879,7 +930,7 @@
         <span id="btn-confirm-at-stand-text">I'm at My Stand</span>
       </button>
       <p class="text-[10px] text-slate-400 text-center">Marks you on this phone only. The leader sees it after you share a new QR code.</p>
-      <div class="flex items-center gap-2">
+      <div id="hud-test-step-row" class="flex items-center gap-2">
         <button onclick="simulateHUDStep()" class="flex-1 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-cyan-300 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-slate-700">
           <i class="fa-solid fa-shoe-prints"></i> Test Step (-15 yds)
         </button>
@@ -887,6 +938,38 @@
           Close HUD
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- DRIVE SETUP (captain checklist before Start Drive) -->
+  <div id="setup-modal" role="dialog" aria-modal="true" aria-label="Drive setup" class="fixed inset-0 bg-slate-950 z-[2050] hidden flex flex-col p-4 text-slate-100 overflow-y-auto">
+    <div class="w-full max-w-md mx-auto flex flex-col gap-4 flex-1">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-3xl font-black text-white">Drive Setup</h2>
+        <button onclick="closeDriveSetup()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl" aria-label="Close drive setup">
+          <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+      <label class="flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3">
+        <span class="text-lg font-bold">Drive starts</span>
+        <input id="input-drive-start" type="time" onchange="setDriveStartTime(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xl font-mono font-bold text-amber-300">
+      </label>
+      <div id="setup-steps" class="flex flex-col gap-3" aria-live="polite"></div>
+      <div class="mt-auto pt-2">
+        <p id="setup-start-note" class="text-sm text-slate-400 text-center mb-2"></p>
+        <button id="setup-start-btn" onclick="startDriveFromSetup()" class="w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-2">Start Drive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHO AM I? (simple mode: pick your own stand) -->
+  <div id="me-modal" role="dialog" aria-modal="true" aria-label="Pick your stand" class="fixed inset-0 bg-slate-950/95 z-[2060] hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeMePicker()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-2xl font-black text-white">Which one are you?</h3>
+        <button onclick="closeMePicker()" class="text-slate-400 hover:text-white" aria-label="Close"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
+      </div>
+      <div id="me-list" class="p-3 overflow-y-auto flex flex-col gap-2"></div>
     </div>
   </div>
 
@@ -937,7 +1020,7 @@
       <p id="legal-modal-desc" class="text-xs text-slate-300 mt-2 leading-relaxed">
         Pennsylvania Game Commission regulations (<strong class="text-red-300">58 Pa. Code § 141.42</strong>, under 34 Pa.C.S. § 2324) strictly limit big-game hunting rosters to <strong class="text-red-400">25 persons maximum</strong>, and permit drives for <strong class="text-amber-300">Bear and Deer only</strong> (unlawful for Elk or Turkey).
       </p>
-      <div id="legal-modal-detail" class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono">
+      <div id="legal-modal-detail" class="bg-red-950/50 border border-red-900/80 rounded-xl p-2.5 mt-3 text-[11px] text-red-300 font-mono text-left whitespace-pre-line max-h-48 overflow-y-auto">
         Current Crew Limit Reached: 25 / 25
       </div>
       <button onclick="closeLegalModal()" class="w-full mt-4 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
@@ -1009,7 +1092,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const BUILD_VERSION = 'v2.4.1-pa-statewide';
+    const BUILD_VERSION = 'v2.5.0-pa-statewide';
     const MAX_PA_PARTY = window.BearDriveRegistry?.PA_DRIVE_LEGAL_RULES?.maxHunters || 25;
     const FULL_RIFLE_CHECK_YARDS = 2000;
 
@@ -1115,6 +1198,15 @@
     let driveAreaCache = { checked: false, ready: false, missing: 0, total: 0, layer: '' };
     let driveAreaCheckTimer = null;
     let lanesUnknown = [];
+
+    // Simple mode + "which one am I" (kept per phone, not in shared drives)
+    const SIMPLE_KEY = 'beardrive_simple_mode';
+    const ME_KEY = 'beardrive_me';
+    let simpleMode = false;
+    let myPosition = null;      // { role: 'stander' | 'walker', title }
+    let myRingLayer = null;
+    let driveStartTime = '';    // "HH:MM", travels with the drive (saved drives + QR)
+    let hudArrowRot = 0, hudRoseRot = 0;
     let syncDecodeBusy = false;
 
     // QR & PWA
@@ -1225,6 +1317,7 @@
       syncDriveToggleLabel();
       applyWMUHeader();
       await updateCachedTileCount();
+      loadSimplePrefs();
       bootCompleted = true;
     };
 
@@ -2189,7 +2282,7 @@
         navigator.serviceWorker.register('./sw.js').then(() => {
           const el = document.getElementById('pwa-status-note');
           if (el) {
-            el.innerText = 'Offline Service Worker active (v2.4.1) — lean app shell, 22-WMU borders, and downloaded IndexedDB packs ready offline.';
+            el.innerText = 'Offline Service Worker active (v2.5.0) — lean app shell, 22-WMU borders, and downloaded IndexedDB packs ready offline.';
           }
         }).catch((err) => {
           console.warn('SW registration note:', err);
@@ -2878,6 +2971,7 @@
         checkStanderWindFlags();
         showToast('Planning Mode', 'Drive paused — sector polygons remain visible while planning.');
       }
+      renderSimpleBar();
     }
 
     function dismissCrossfireBanner() {
@@ -3595,6 +3689,8 @@
       standers.forEach(s => bindCrewPopup(s, 'stander'));
       walkers.forEach(w => bindCrewPopup(w, 'walker'));
       updateDriveMetrics();
+      refreshMyRing();
+      renderSimpleBar();
     }
 
     function updateDriveMetrics() {
@@ -4019,12 +4115,288 @@
       saveState();
     }
 
+    // ==================== SIMPLE MODE (big-text hunter view) ====================
+    function loadSimplePrefs() {
+      try { myPosition = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); } catch (e) { myPosition = null; }
+      setSimpleMode(localStorage.getItem(SIMPLE_KEY) === '1', true);
+    }
+
+    function setSimpleMode(on, quiet = false) {
+      simpleMode = !!on;
+      document.body.classList.toggle('simple-mode', simpleMode);
+      try { localStorage.setItem(SIMPLE_KEY, simpleMode ? '1' : '0'); } catch (e) {}
+      document.querySelectorAll('.simple-toggle-label').forEach(el => { el.innerText = simpleMode ? 'Full planner' : 'Simple mode'; });
+      const btn = document.getElementById('btn-simple-mode');
+      if (btn) btn.setAttribute('aria-label', simpleMode ? 'Switch to full planner' : 'Switch to simple mode');
+      if (simpleMode) cancelPlacementMode();
+      refreshMyRing();
+      renderSimpleBar();
+      if (map) setTimeout(() => map.invalidateSize(), 50);
+      if (!quiet && simpleMode && !findMyPosition() && (standers.length || walkers.length)) openMePicker();
+    }
+
+    function findMyPosition() {
+      if (!myPosition) return null;
+      const list = myPosition.role === 'stander' ? standers : walkers;
+      return list.find(x => x.title === myPosition.title) || null;
+    }
+
+    function formatStartTime(hhmm) {
+      if (!/^\d{1,2}:\d{2}$/.test(hhmm || '')) return '';
+      const [h, m] = hhmm.split(':').map(Number);
+      const d = new Date(); d.setHours(h, m, 0, 0);
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function renderSimpleBar() {
+      const startLine = document.getElementById('simple-start-line');
+      if (!startLine) return;
+      const t = formatStartTime(driveStartTime);
+      startLine.innerText = t ? `Drive starts ${t}` : 'Drive start time not set';
+
+      const me = findMyPosition();
+      document.getElementById('simple-me-line').innerText = me
+        ? `You: ${me.title}${me.hunter ? ' — ' + me.hunter : ''}`
+        : 'You: not picked yet';
+      document.getElementById('simple-walk-label').innerText =
+        me && myPosition.role === 'walker' ? 'Walk to My Start' : 'Walk to My Stand';
+
+      const stateEl = document.getElementById('simple-drive-state');
+      if (driveActive) {
+        stateEl.innerText = 'Drive is on';
+        stateEl.className = 'text-base font-bold text-center rounded-xl py-1 bg-red-800 text-white';
+      } else {
+        stateEl.className = 'hidden';
+      }
+    }
+
+    // A blue ring around your own pin so you can find it at a glance.
+    function refreshMyRing() {
+      if (!map) return;
+      if (myRingLayer) { map.removeLayer(myRingLayer); myRingLayer = null; }
+      const me = findMyPosition();
+      if (!simpleMode || !me) return;
+      myRingLayer = L.marker([me.lat, me.lng], {
+        interactive: false,
+        zIndexOffset: -100,
+        icon: L.divIcon({
+          className: 'my-position-icon',
+          html: '<div class="w-14 h-14 rounded-full border-4 border-sky-400 bg-sky-500/20 my-position-ring"></div><div class="text-center text-sm font-black text-sky-300 mt-0.5" style="text-shadow:0 1px 3px #000">YOU</div>',
+          iconSize: [56, 76],
+          iconAnchor: [28, 28]
+        })
+      }).addTo(map);
+    }
+
+    function openMePicker() {
+      const list = document.getElementById('me-list');
+      const people = [
+        ...standers.map(item => ({ item, role: 'stander' })),
+        ...walkers.map(item => ({ item, role: 'walker' }))
+      ];
+      list.innerHTML = people.length
+        ? people.map(({ item, role }, i) => {
+            const mine = myPosition && myPosition.role === role && myPosition.title === item.title;
+            return `<button data-me-index="${i}"
+              class="w-full text-left px-4 py-3 rounded-xl border-2 ${mine ? 'border-sky-400 bg-sky-500/20' : 'border-slate-700 bg-slate-950'} flex items-center justify-between gap-3">
+              <span class="text-xl font-bold text-white">${escapeHTML(item.title)}${item.hunter ? ` <span class="text-slate-300 font-semibold">— ${escapeHTML(item.hunter)}</span>` : ''}</span>
+              <span class="text-sm font-bold ${role === 'stander' ? 'text-emerald-400' : 'text-orange-400'}">${role === 'stander' ? 'Stander' : 'Walker'}</span>
+            </button>`;
+          }).join('')
+        : `<p class="text-lg text-slate-300 text-center py-6">No drive loaded yet. Scan the captain's QR code or load a drive first.</p>`;
+      list.querySelectorAll('[data-me-index]').forEach(b => {
+        const { item, role } = people[+b.dataset.meIndex];
+        b.addEventListener('click', () => pickMe(role, item.title));
+      });
+      document.getElementById('me-modal').classList.remove('hidden');
+    }
+
+    function closeMePicker() { document.getElementById('me-modal').classList.add('hidden'); }
+
+    function pickMe(role, title) {
+      myPosition = { role, title };
+      try { localStorage.setItem(ME_KEY, JSON.stringify(myPosition)); } catch (e) {}
+      closeMePicker();
+      refreshMyRing();
+      renderSimpleBar();
+      const me = findMyPosition();
+      if (me) map.flyTo([me.lat, me.lng], Math.max(map.getZoom(), 15));
+    }
+
+    function walkToMyStand() {
+      const me = findMyPosition();
+      if (!me) { openMePicker(); return; }
+      startHUDNavigation(me.id, myPosition.role);
+    }
+
+    // ==================== DRIVE SETUP CHECKLIST ====================
+    // Main Start Drive button: open the checklist first; if the drive is live, end it.
+    function startDrivePressed() {
+      if (driveActive) toggleDriveSession();
+      else openDriveSetup();
+    }
+
+    function setDriveStartTime(v) {
+      driveStartTime = /^\d{1,2}:\d{2}$/.test(v || '') ? v : '';
+      saveState();
+      renderSimpleBar();
+    }
+
+    function getSetupChecks() {
+      const crew = standers.length + walkers.length;
+      // Walker "no shots forward" notes are a standing rule of every drive (walkers always push
+      // toward the standers), so only standers' lanes pointing at a hunter block the start.
+      const hazards = checkCrossfireSafety().filter(h => !/^Walker /.test(h));
+      const unknown = lanesUnknown.slice();
+      const unnamed = [...standers, ...walkers].filter(p => !(p.hunter || '').trim());
+      const offline = driveAreaCache.checked && driveAreaCache.ready;
+      let safetyText;
+      if (standers.length === 0) safetyText = 'Nothing to check yet';
+      else if (crew > MAX_PA_PARTY) safetyText = `Over the ${MAX_PA_PARTY}-person limit (58 Pa. Code § 141.42)`;
+      else if (hazards.length) safetyText = `${hazards.length} crossfire: ${hazards[0]}`;
+      else if (unknown.length) safetyText = `Lane unknown for ${unknown.join(', ')}: set the wind or turn their lanes by hand`;
+      else safetyText = 'No stander lane points at a hunter';
+      if (standers.length && walkers.length && !(crew > MAX_PA_PARTY)) safetyText += '. Walkers: no shots forward toward the standers.';
+      return {
+        picked: { done: standers.length > 0, required: true,
+          text: standers.length
+            ? `${standers.length} stander${standers.length === 1 ? '' : 's'}, ${walkers.length} walker${walkers.length === 1 ? '' : 's'}`
+            : 'No stands on the map yet' },
+        names: { done: crew > 0 && unnamed.length === 0, required: false, unnamed,
+          text: crew === 0 ? 'Pick a drive first' : unnamed.length ? `${unnamed.length} without a hunter's name` : 'Everyone has a name' },
+        offline: { done: offline, required: false,
+          text: offline ? 'Drive area saved on this phone'
+            : driveAreaCache.checked && driveAreaCache.total ? `${driveAreaCache.missing} of ${driveAreaCache.total} map pieces not saved yet`
+            : 'Map not saved for no-signal use yet' },
+        safety: { done: standers.length > 0 && crew <= MAX_PA_PARTY && hazards.length === 0 && unknown.length === 0,
+          required: true, text: safetyText }
+      };
+    }
+
+    async function openDriveSetup() {
+      if (typeof closeToolsDrawer === 'function') closeToolsDrawer();
+      document.getElementById('input-drive-start').value = driveStartTime || '';
+      renderDriveSetup();
+      document.getElementById('setup-modal').classList.remove('hidden');
+      await checkDriveAreaCache();
+      if (!document.getElementById('setup-modal').classList.contains('hidden')) renderDriveSetup();
+    }
+
+    function closeDriveSetup() { document.getElementById('setup-modal').classList.add('hidden'); }
+
+    function renderDriveSetup() {
+      const c = getSetupChecks();
+      const row = (n, key, title, action, actionLabel, extra = '') => {
+        const st = c[key];
+        const icon = st.done
+          ? '<i class="fa-solid fa-circle-check text-4xl text-emerald-400" aria-hidden="true"></i>'
+          : st.required
+            ? '<i class="fa-solid fa-circle-xmark text-4xl text-red-400" aria-hidden="true"></i>'
+            : '<i class="fa-solid fa-circle-minus text-4xl text-slate-500" aria-hidden="true"></i>';
+        const border = st.done ? 'border-emerald-500/60 bg-slate-900' : st.required ? 'border-red-500/50 bg-slate-900' : 'border-slate-700 bg-slate-900/60';
+        return `
+          <div class="rounded-2xl border-2 ${border} p-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xl font-black text-white">${n}. ${title}${st.required ? '' : ' <span class="text-sm font-bold text-slate-400">(recommended)</span>'}</div>
+                <div class="text-base text-slate-300 mt-0.5 break-words">${escapeHTML(st.text)}</div>
+              </div>
+              <span class="shrink-0">${icon}</span><span class="sr-only">${st.done ? 'done' : 'not done'}</span>
+            </div>
+            ${!st.done && action ? `<button onclick="${action}" class="mt-2 w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 py-2.5 rounded-xl font-bold text-base">${actionLabel}</button>` : ''}
+            ${extra}
+          </div>`;
+      };
+
+      const nameInputs = c.picked.done && c.names.unnamed.length
+        ? `<div class="mt-2 flex flex-col gap-2">${c.names.unnamed.map(p => {
+            const role = standers.includes(p) ? 'stander' : 'walker';
+            return `<label class="flex items-center gap-2"><span class="w-28 shrink-0 text-base font-bold text-slate-200 truncate">${escapeHTML(p.title)}</span>
+              <input type="text" placeholder="Hunter's name" aria-label="Hunter's name for ${escapeAttr(p.title)}" onchange="setupSetName('${escapeJsAttr(p.id)}', '${role}', this.value)"
+                class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500"></label>`;
+          }).join('')}</div>`
+        : '';
+
+      document.getElementById('setup-steps').innerHTML =
+        row(1, 'picked', 'Pick the drive', 'closeDriveSetup(); openToolsDrawer()', 'Load a saved drive, or use Gen Hunt / + Stander') +
+        row(2, 'names', 'Assign stands', null, '', nameInputs) +
+        row(3, 'offline', 'Download offline map', 'setupSaveOffline()', 'Save drive area now (needs signal)') +
+        row(4, 'safety', 'Safety check', 'setupShowSafety()', 'Show me on the map');
+
+      const btn = document.getElementById('setup-start-btn');
+      const note = document.getElementById('setup-start-note');
+      if (driveActive) {
+        btn.disabled = false;
+        btn.innerText = 'End Drive';
+        btn.className = 'w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-2 active:scale-95 bg-red-800 hover:bg-red-700 text-white';
+        note.innerText = 'The drive is on.';
+        return;
+      }
+      const ready = c.picked.done && c.safety.done;
+      const skipped = [!c.names.done && 'names', !c.offline.done && 'offline map'].filter(Boolean);
+      btn.disabled = !ready;
+      btn.innerText = 'Start Drive';
+      btn.className = ready
+        ? 'w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-2 active:scale-95 bg-amber-500 hover:bg-amber-400 text-slate-950'
+        : 'w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed';
+      note.innerText = !ready
+        ? 'Steps 1 and 4 must be done before the drive can start.'
+        : skipped.length ? `Ready. Not done yet: ${skipped.join(' and ')}.` : 'All set.';
+    }
+
+    function setupSetName(id, type, value) {
+      updateCrewField(id, type, 'hunter', value.trim());
+      const item = (type === 'stander' ? standers : walkers).find(x => x.id == id);
+      if (item) bindCrewPopup(item, type);
+      // Re-render the list only once everyone is named, so typing isn't interrupted.
+      if (getSetupChecks().names.done) renderDriveSetup();
+      renderSimpleBar();
+    }
+
+    async function setupSaveOffline() {
+      const pts = getDriveAreaPoints().map(p => [p.lat, p.lng]);
+      if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15, animate: false });
+      await precacheVisibleArea();
+      await checkDriveAreaCache();
+      renderDriveSetup();
+    }
+
+    function setupShowSafety() {
+      closeDriveSetup();
+      const bad = standers.filter(s => s.hasCrossfire);
+      const pts = (bad.length ? bad : standers).map(p => [p.lat, p.lng]);
+      if (pts.length) map.fitBounds(pts, { padding: [70, 70], maxZoom: 16 });
+      if (bad.length) showToast('Fix the red lanes', 'Tap a red stand and turn its lane, or drag a pin, so no lane points at a hunter.');
+      else if (lanesUnknown.length) showToast('Lanes unknown', 'Set the wind (tap the wind pill) or turn each stand\'s lane by hand.');
+    }
+
+    function startDriveFromSetup() {
+      if (!driveActive) {
+        const c = getSetupChecks();
+        if (!(c.picked.done && c.safety.done)) return;
+      }
+      closeDriveSetup();
+      toggleDriveSession();
+    }
+
+    // Shortest turn, so the HUD arrow never spins a full circle crossing north.
+    function nextRotation(prev, target) {
+      const delta = ((target - prev) % 360 + 540) % 360 - 180;
+      return prev + delta;
+    }
+
+    function compassWord(bearing) {
+      const words = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
+      return words[getCompassSector(bearing)];
+    }
+
     // ==================== SINGLE SUMMARY NOTICE FOR >25 HUNTER IMPORTS (Grok Fix #4) ====================
     function notifySkippedOverCap(skippedNames, sourceLabel) {
       if (!skippedNames || skippedNames.length === 0) return;
-      const preview = skippedNames.slice(0, 6).join(', ') + (skippedNames.length > 6 ? ` (+${skippedNames.length - 6} more)` : '');
+      // One message that names everyone left out (the box scrolls if the list is long)
       openLegalModal(
-        `${sourceLabel} capped at 25 hunters per 58 Pa. Code § 141.42. Skipped ${skippedNames.length} over limit: ${preview}`
+        `${sourceLabel} capped at ${MAX_PA_PARTY} hunters per 58 Pa. Code § 141.42. Left out ${skippedNames.length} over the limit:\n` +
+        skippedNames.map(n => `• ${n}`).join('\n')
       );
     }
 
@@ -4230,6 +4602,7 @@
         windSetAt,
         radioChannel,
         driveNotes,
+        startTime: driveStartTime,
         rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
         s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing, atStandAt: s.atStandAt })),
         w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng, atStandAt: w.atStandAt }))
@@ -4278,6 +4651,7 @@
       applyWindRecord(d, false);
       radioChannel = d.radioChannel || '';
       driveNotes = d.driveNotes || '';
+      driveStartTime = d.startTime || '';
       document.getElementById('input-radio-channel').value = radioChannel;
       document.getElementById('input-drive-notes').value = driveNotes;
       updateWindDisplays();
@@ -4359,6 +4733,7 @@
           windSetAt,
           radioChannel,
           driveNotes,
+          startTime: driveStartTime,
           rally: rallyPoint ? { lat: rallyPoint.lat, lng: rallyPoint.lng, title: rallyPoint.title } : null,
           s: standers.map(s => ({ title: s.title, hunter: s.hunter, note: s.note, lat: s.lat, lng: s.lng, manualBearing: s.manualBearing, atStandAt: s.atStandAt })),
           w: walkers.map(w => ({ title: w.title, hunter: w.hunter, note: w.note, lat: w.lat, lng: w.lng, atStandAt: w.atStandAt }))
@@ -4446,6 +4821,7 @@
 
         radioChannel = data.radioChannel || '';
         driveNotes = data.driveNotes || '';
+        driveStartTime = data.startTime || '';
         document.getElementById('input-radio-channel').value = radioChannel;
         document.getElementById('input-drive-notes').value = driveNotes;
 
@@ -4613,7 +4989,7 @@
       activeHUDType = type;
 
       const label = target.hunter ? `${target.title} — ${target.hunter}` : target.title;
-      document.getElementById('hud-target-title').innerText = `${label} (${type.toUpperCase()})`;
+      document.getElementById('hud-target-title').innerText = simpleMode ? label : `${label} (${type.toUpperCase()})`;
 
       const confirmBtn = document.getElementById('btn-confirm-at-stand');
       confirmBtn.classList.toggle('hidden', type === 'rally');
@@ -4642,8 +5018,8 @@
       if (!hasGPSFix()) {
         document.getElementById('hud-distance-text').innerHTML = `-- <span class="text-xl font-sans text-slate-400 font-bold">YDS</span>`;
         document.getElementById('hud-bearing-text').innerText = 'No GPS fix';
-        arrowEl.style.transform = 'rotate(0deg)';
         arrowEl.style.opacity = '0.15';
+        document.getElementById('hud-northup-help').classList.add('hidden');
         const pill = document.getElementById('hud-compass-pill');
         if (pill) pill.innerText = gpsStatusLabel();
         const st = document.getElementById('hud-proximity-status');
@@ -4667,8 +5043,24 @@
 
       document.getElementById('hud-distance-text').innerHTML = `${distYds} <span class="text-xl font-sans text-slate-400 font-bold">YDS</span>`;
       document.getElementById('hud-bearing-text').innerText = `${bearing.toString().padStart(3, '0')}° ${getCompassSector(bearing)}`;
-      document.getElementById('hud-arrow-container').style.transform = `rotate(${arrowRotation}deg)`;
-      document.getElementById('hud-rose-ring').style.transform = `rotate(${roseRotation}deg)`;
+      // Turn the short way round so the arrow never spins a full circle crossing north
+      hudArrowRot = nextRotation(hudArrowRot, arrowRotation);
+      hudRoseRot = nextRotation(hudRoseRot, roseRotation);
+      document.getElementById('hud-arrow-container').style.transform = `rotate(${hudArrowRot}deg)`;
+      document.getElementById('hud-rose-ring').style.transform = `rotate(${hudRoseRot}deg)`;
+      document.querySelectorAll('.hud-dial-letter').forEach(el => { el.style.transform = `rotate(${-hudRoseRot}deg)`; });
+      document.getElementById('hud-northup-help').classList.toggle('hidden', hasCompass);
+
+      // Standers: which way to face once there = their own safe lane (hunter positions only)
+      const faceEl = document.getElementById('hud-face-text');
+      const lane = activeHUDType === 'stander' && standers.includes(activeHUDTarget) ? getStanderBearing(activeHUDTarget) : null;
+      if (lane !== null) {
+        const l = Math.round(lane);
+        document.getElementById('hud-face-inner').innerText = `At your stand, face ${compassWord(l)} (${l}°). Shoot only inside your lane.`;
+        faceEl.classList.remove('hidden');
+      } else {
+        faceEl.classList.add('hidden');
+      }
 
       const declFmt = window.BearDriveRegistry?.formatDeclination
         ? window.BearDriveRegistry.formatDeclination(getActiveDeclinationDeg())
@@ -4810,6 +5202,7 @@
         dw: driveWindow,
         r: radioChannel || undefined,
         n: driveNotes || undefined,
+        st: driveStartTime || undefined,
         wd: windIsSet() ? trimTrailing([currentWindAngle, windSource === 'live' ? 'l' : 'm', windSetAt, currentWindSpeed]) : undefined,
         rp: rallyPoint ? trimTrailing([+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5), rallyPoint.title !== 'camp' ? rallyPoint.title : '']) : undefined,
         s: standers.map(s => trimTrailing([s.title, +s.lat.toFixed(5), +s.lng.toFixed(5), s.atStandAt || '', s.hunter || '', s.note || '',
@@ -4893,6 +5286,7 @@
         window: cleanText(raw.dw, 40) || null,
         radio: cleanText(raw.r, 40),
         notes: isNew ? cleanText(raw.n, 500) : null,
+        startTime: /^\d{1,2}:\d{2}$/.test(raw.st || '') ? raw.st : null,
         wind: null,
         rally: null,
         standers: readCrew(raw.s, true),
@@ -4976,6 +5370,7 @@
         driveNotes = data.notes || '';
         document.getElementById('input-drive-notes').value = driveNotes;
       }
+      if (data.startTime) driveStartTime = data.startTime;
       const windApplied = data.wind ? applyWindRecord(data.wind, false) : false;
       updateSeasonLogic(true);
 

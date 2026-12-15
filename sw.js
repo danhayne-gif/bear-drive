@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'beardrive-shell-v2.4.1';
+const SHELL_CACHE = 'beardrive-shell-v2.5.0';
 const TILE_CACHE = 'beardrive-tiles-v2';
 const PACK_CACHE = 'beardrive-packs-v2.4.1';
 
