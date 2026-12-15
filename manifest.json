@@ -1,15 +1,31 @@
 {
-  "name": "Bear Drive — PA Statewide Tactical Planner (v2.5.2-pa-statewide)",
+  "name": "Bear Drive — PA Drive Planner (v2.6.0-pa-statewide)",
   "short_name": "Bear Drive",
-  "description": "Offline-first Pennsylvania statewide bear & deer drive tactical planner (58 Pa. Code § 141.42 compliant) covering all 22 PA WMUs with on-demand IndexedDB offline GIS packs (PASDA DCNR/USFS stands, USFWS NWI wetlands, USGS NHD streams & 3DEP LiDAR), statewide NOAA WMM2025 declination, full-range crossfire check, live compass HUD, and Zero-Signal QR sync.",
+  "description": "Offline-first planner for lawful Pennsylvania bear and deer drives: place standers, drivers and helpers (25-person party cap, 58 Pa. Code § 141.42), one shared push line, a 2D lane check to 300 yds, print sheet, QR sync with no signal, and offline WMU packs for 1B, 2D, 2E, 2F and 2G. It never alerts hunters to game.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#090d14",
   "theme_color": "#0f172a",
-  "categories": ["navigation", "sports", "utilities"],
+  "categories": [
+    "navigation",
+    "sports",
+    "utilities"
+  ],
   "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",

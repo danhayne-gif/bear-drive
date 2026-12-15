@@ -1,20 +1,21 @@
-const SHELL_CACHE = 'beardrive-shell-v2.5.2';
+const SHELL_CACHE = 'beardrive-shell-v2.6.0';
 const TILE_CACHE = 'beardrive-tiles-v2';
 const PACK_CACHE = 'beardrive-packs-v2.4.1';
 
-// Base PWA bundle stays compact: includes statewide 22-WMU boundaries + pre-bundled WMU 2F pack only.
+// Base PWA bundle stays compact: statewide WMU boundaries + the pre-bundled WMU 2F pack only.
 // All other WMUs are downloaded on demand into IndexedDB + PACK_CACHE via the WMU Data Packs drawer.
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
   './js/wmu-registry.js',
   './js/pack-storage.js',
   './data/pa-wmu-boundaries.geojson',
   './data/packs/manifest.json',
   './data/packs/wmu-2f.geojson',
-  './data/camp-2f-terrain.geojson',
   './vendor/tailwind.min.css',
   './vendor/leaflet.css',
   './vendor/leaflet.js',
@@ -181,16 +182,26 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
+    // App shell (index.html, manifest, sw-scoped pages): cache first so the app opens instantly on one bar
+    // of signal, then refresh the cached copy in the background for the next open (stale-while-revalidate).
+    const isPage = req.mode === 'navigate';
+    const refresh = fetch(req)
+      .then((netRes) => {
+        if (netRes && netRes.ok) {
+          const copy = netRes.clone();
+          return caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy)).then(() => netRes);
+        }
+        return netRes;
+      });
     event.respondWith(
-      fetch(req)
-        .then((netRes) => {
-          if (netRes && netRes.ok) {
-            const copy = netRes.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(req, copy));
-          }
-          return netRes;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+      caches.match(req, { ignoreSearch: isPage }).then((cached) => {
+        if (cached) {
+          event.waitUntil(refresh.catch(() => {}));
+          return cached;
+        }
+        return refresh.catch(async () =>
+          (isPage && await caches.match('./index.html')) || new Response('', { status: 504 }));
+      })
     );
   }
 });

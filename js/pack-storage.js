@@ -315,11 +315,14 @@
 
   async function ensureBundled2FSeeded() {
     const existing = await getPack('2F');
-    if (existing && existing.geojson && Array.isArray(existing.geojson.features) && existing.geojson.features.length > 0) {
+    // Packs saved before v2.6.0 still hold the old preset camp stands: replace them with the current copy
+    const stale = existing && existing.geojson && Array.isArray(existing.geojson.features) &&
+      existing.geojson.features.some(f => f?.properties?.layer === 'camp_stand' && f.properties.role !== 'no_shoot');
+    if (!stale && existing && existing.geojson && Array.isArray(existing.geojson.features) && existing.geojson.features.length > 0) {
       return stripGeoJSON(existing);
     }
     // Seed pre-bundled WMU 2F pack into IndexedDB on first boot
-    const candidates = ['./data/packs/wmu-2f.geojson', './data/camp-2f-terrain.geojson'];
+    const candidates = ['./data/packs/wmu-2f.geojson'];
     for (const url of candidates) {
       try {
         const res = await fetch(url);

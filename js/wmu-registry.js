@@ -1,5 +1,5 @@
 /**
- * Bear Drive v2.4.1-pa-statewide — Pennsylvania 22-WMU Registry, Dynamic Season Calendar,
+ * Bear Drive — Pennsylvania WMU registry, season calendar,
  * Legal Rules Engine (58 Pa. Code § 141.42) & NOAA WMM2025 Declination
  * Authoritative land areas & public-land acreages computed in EPSG:5070 from PASDA:
  *  - PGC BND Wildlife Management Units (former WMU 2H folded into WMU 2G per PGC management consolidation)
@@ -15,8 +15,8 @@
     allowedSpecies: Object.freeze(['bear', 'deer']),
     prohibitedSpecies: Object.freeze(['elk', 'turkey']),
     allowLiveGameAlerts: false,
-    orangeRequirementSqIn: 250,
-    summary: 'Statewide PA Title 58 § 141.42: Max 25 hunters per Bear or Deer drive; driving Elk or Turkey is unlawful statewide; radios/phones strictly for hunter positions & safety (zero live game alerts).'
+    orangeRequirementSqIn: 250,      // firearms seasons only (58 Pa. Code § 141.20), not every season
+    summary: '58 Pa. Code § 141.42: no more than 25 persons in a hunting party, helpers included. Drives are lawful for bear and deer only, never elk or turkey. Radios and phones may be used for general communication, but not to direct or alert another hunter to the presence or location of live game (2026-27 Digest, Big Game Regulations). Fluorescent orange is required in firearms seasons (58 Pa. Code § 141.20).'
   });
 
   // Legacy WMU consolidation aliases (PGC folded WMU 2H into WMU 2G)
@@ -32,10 +32,16 @@
     return WMU_CONSOLIDATION_ALIASES[cleaned] || cleaned;
   }
 
+  // The season a date belongs to: late seasons run into January, so January still counts as the
+  // season that opened the fall before (Jan 2027 -> the 2026-27 season), not next fall's.
   function getActiveHuntingYear(refDate) {
     const d = refDate instanceof Date && !isNaN(refDate.getTime()) ? refDate : new Date();
-    return d.getFullYear();
+    return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
   }
+
+  // Last season whose computed dates were checked against the PGC Digest (2026-27). Dates for any
+  // later season are computed from the calendar only and are marked "estimate, check the Digest".
+  const DIGEST_CHECKED_YEAR = 2026;
 
   function utcDate(year, monthIndex, day) {
     return new Date(Date.UTC(year, monthIndex, day));
@@ -168,19 +174,26 @@
       ? cal.archerySpecialRegs.dates
       : (archTier === 'early_oct' ? cal.archeryEarlyOct.dates : cal.archeryStandard.dates);
 
+    const isEstimate = cal.year > DIGEST_CHECKED_YEAR;
+    const est = (txt) => (isEstimate && txt ? `${txt} (estimate, check the Digest)` : txt);
+    if (extendedBear.eligible) {
+      extendedBear.dates = est(extendedBear.dates);
+      extendedBear.label = isEstimate ? `${extendedBear.label}, estimate` : extendedBear.label;
+    }
     return {
       year: cal.year,
+      isEstimate,
       seasonSpan: cal.seasonSpan,
       openingSaturdayISO: cal.openingSaturdayISO,
       extendedBearTier: tier,
       archeryTier: archTier,
       statewideFirearmsBear: {
         eligible: true,
-        dates: cal.statewideFirearmsBear.dates,
+        dates: est(cal.statewideFirearmsBear.dates),
         shortDates: cal.statewideFirearmsBear.shortDates
       },
       extendedBear,
-      archeryBear,
+      archeryBear: est(archeryBear),
       specialRegsArea: !!rawSeasons?.specialRegsArea,
       elkRangeWarning: !!rawSeasons?.elkRangeWarning,
       digestNotice: rawSeasons?.digestNotice || 'Verify current annual PGC Hunting & Trapping Digest before hunting.'
@@ -209,7 +222,6 @@
                                 "stateParks":  38523,
                                 "total":  79105
                             },
-        "bearHarvest":  "Low-moderate bear harvest (~20–26/yr) • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -249,7 +261,6 @@
                                 "stateParks":  2083,
                                 "total":  52314
                             },
-        "bearHarvest":  "NW timber \u0026 glacial swamp unit • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -291,7 +302,6 @@
                                 "stateParks":  12187,
                                 "total":  45703
                             },
-        "bearHarvest":  "SW hills \u0026 agricultural woodlots • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -331,7 +341,6 @@
                                 "stateParks":  51,
                                 "total":  1328
                             },
-        "bearHarvest":  "Special Regs suburban unit • Extended bear season eligible",
         "seasons":  {
                         "extendedBearTier":  "full",
                         "archeryTier":  "special_regs",
@@ -371,7 +380,6 @@
                                 "stateParks":  52359,
                                 "total":  245330
                             },
-        "bearHarvest":  "Laurel Ridge oak \u0026 laurel flats • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -411,7 +419,6 @@
                                 "stateParks":  12,
                                 "total":  42619
                             },
-        "bearHarvest":  "Clarion / Mahoning river hills \u0026 SGLs • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -453,7 +460,6 @@
                                 "stateParks":  10059,
                                 "total":  92620
                             },
-        "bearHarvest":  "Clear Creek SF / SGL 54 mixed oak \u0026 benches • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -476,11 +482,11 @@
     },
     {
         "code":  "2F",
-        "name":  "Queen Creek / East Hickory (Allegheny NF)",
+        "name":  "Forest / Warren / Elk / McKean (Allegheny NF)",
         "pgcRegion":  "NW",
         "pgcRegionFull":  "Northwest Region",
-        "lat":  41.63688,
-        "lng":  -79.30829,
+        "lat":  41.5689,
+        "lng":  -79.2224,
         "bbox":  [
                      -79.8258,
                      41.1379,
@@ -495,7 +501,6 @@
                                 "stateParks":  21079,
                                 "total":  893460
                             },
-        "bearHarvest":  "213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -509,8 +514,8 @@
                      "bundled":  true,
                      "ring":  1,
                      "availableOnServer":  true,
-                     "sizeBytes":  183166,
-                     "featureCount":  110,
+                     "sizeBytes":  173639,
+                     "featureCount":  97,
                      "updatedAt":  "2026-12-13T02:41:32Z",
                      "anchorLat":  41.63688,
                      "anchorLng":  -79.30829
@@ -537,7 +542,6 @@
                                 "stateParks":  42948,
                                 "total":  1349761
                             },
-        "bearHarvest":  "Top PA big-woods bear unit (Sproul \u0026 Quehanna / Elk SF core) • No ext. season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -579,7 +583,6 @@
                                 "stateParks":  762,
                                 "total":  102155
                             },
-        "bearHarvest":  "High-harvest northern tier hardwoods • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "standard",
@@ -619,7 +622,6 @@
                                 "stateParks":  14326,
                                 "total":  323014
                             },
-        "bearHarvest":  "High-harvest Endless Mountains \u0026 swamps • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "standard",
@@ -659,7 +661,6 @@
                                 "stateParks":  5247,
                                 "total":  46380
                             },
-        "bearHarvest":  "NE wetlands \u0026 hardwood ridges • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "early_oct",
@@ -699,7 +700,6 @@
                                 "stateParks":  26667,
                                 "total":  287948
                             },
-        "bearHarvest":  "Heavy rhododendron \u0026 glacial swamps • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "early_oct",
@@ -739,7 +739,6 @@
                                 "stateParks":  881,
                                 "total":  168533
                             },
-        "bearHarvest":  "Ridge-and-valley oak saddles • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -779,7 +778,6 @@
                                 "stateParks":  2538,
                                 "total":  155008
                             },
-        "bearHarvest":  "Long ridge benches \u0026 gaps • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -819,7 +817,6 @@
                                 "stateParks":  24526,
                                 "total":  194726
                             },
-        "bearHarvest":  "Appalachian mountain laurel ridges • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "standard",
@@ -859,7 +856,6 @@
                                 "stateParks":  6937,
                                 "total":  502821
                             },
-        "bearHarvest":  "Major central PA bear ridge unit • No extended bear season",
         "seasons":  {
                         "extendedBearTier":  "none",
                         "archeryTier":  "standard",
@@ -899,7 +895,6 @@
                                 "stateParks":  762,
                                 "total":  57116
                             },
-        "bearHarvest":  "Susquehanna valley ridges • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "standard",
@@ -939,7 +934,6 @@
                                 "stateParks":  4407,
                                 "total":  96340
                             },
-        "bearHarvest":  "South Mountain forest block • 9-day ext. bear eligible",
         "seasons":  {
                         "extendedBearTier":  "short",
                         "archeryTier":  "standard",
@@ -979,7 +973,6 @@
                                 "stateParks":  7449,
                                 "total":  31848
                             },
-        "bearHarvest":  "South-central woodlots • Full extended bear season eligible",
         "seasons":  {
                         "extendedBearTier":  "full",
                         "archeryTier":  "early_oct",
@@ -1019,7 +1012,6 @@
                                 "stateParks":  20161,
                                 "total":  33325
                             },
-        "bearHarvest":  "SE regulated unit • Full extended bear season eligible",
         "seasons":  {
                         "extendedBearTier":  "full",
                         "archeryTier":  "special_regs",
@@ -1059,7 +1051,6 @@
                                 "stateParks":  10659,
                                 "total":  10771
                             },
-        "bearHarvest":  "SE Special Regs urban-suburban unit • Full extended bear eligible",
         "seasons":  {
                         "extendedBearTier":  "full",
                         "archeryTier":  "special_regs",

@@ -240,13 +240,13 @@ def enrich_points_3dep(coords_list, dem_sampler=None):
 
 def build_wmu_2f_pack(legacy_2f_path, out_path, dem_sampler=None):
     """
-    Upgrade the verified v2.3 WMU 2F Queen Creek / East Hickory dataset (106 real surveyed features)
-    to full v2.4 pack schema parity while preserving 100% of camp stand presets and attributes.
+    Upgrade a verified WMU 2F sample dataset to the v2.4 pack schema. Preset camp stands are dropped
+    (v2.6.0); only points marked role "no_shoot" are kept, as places a lane may not point at.
     """
-    print("\n=== Building WMU 2F Pack (Upgrading verified v2.3 Queen Creek + East Hickory GIS) ===")
+    print("\n=== Building WMU 2F Pack (Allegheny NF sample area) ===")
     raw = json.load(open(legacy_2f_path, "r", encoding="utf-8"))
     upgraded_features = []
-    counts = {"stands": 0, "cover": 0, "wetlands": 0, "drainages": 0, "topography": 0, "campStands": 0}
+    counts = {"stands": 0, "cover": 0, "wetlands": 0, "drainages": 0, "topography": 0, "noShoot": 0}
 
     for feat in raw.get("features", []):
         props = dict(feat.get("properties") or {})
@@ -276,8 +276,10 @@ def build_wmu_2f_pack(legacy_2f_path, out_path, dem_sampler=None):
             props["packCategory"] = "drainages"
             counts["drainages"] += 1
         elif layer == "camp_stand":
+            if props.get("role") != "no_shoot":
+                continue
             props["packCategory"] = "camp_stand"
-            counts["campStands"] += 1
+            counts["noShoot"] += 1
         else:
             props["packCategory"] = "cover"
             counts["cover"] += 1
@@ -285,13 +287,13 @@ def build_wmu_2f_pack(legacy_2f_path, out_path, dem_sampler=None):
         props["wmu"] = "2F"
         upgraded_features.append({"type": "Feature", "properties": props, "geometry": feat["geometry"]})
 
-    # Add real USGS 3DEP topography sample points across Queen Creek & East Hickory ridges/benches
+    # Add real USGS 3DEP topography sample points across the sample area's ridges and benches
     topo_probes = [
-        ("2f-topo-qc-bench-n", "Queen Creek North Bench (3DEP)", 41.6435, -79.3075),
-        ("2f-topo-qc-ridge-e", "Queen Creek East Ridge / FR 552A (3DEP)", 41.6322, -79.2995),
-        ("2f-topo-qc-bottom", "Queen Creek / Piney Run Bottom (3DEP)", 41.63688, -79.30829),
-        ("2f-topo-eh-bench-w", "East Hickory West Bench (3DEP)", 41.5885, -79.3640),
-        ("2f-topo-eh-hollow", "East Hickory Creek Hollow (3DEP)", 41.5860, -79.3550),
+        ("2f-topo-qc-bench-n", "North Bench (3DEP)", 41.6435, -79.3075),
+        ("2f-topo-qc-ridge-e", "East Ridge / FR 552A (3DEP)", 41.6322, -79.2995),
+        ("2f-topo-qc-bottom", "Creek Bottom (3DEP)", 41.63688, -79.30829),
+        ("2f-topo-eh-bench-w", "West Bench (3DEP)", 41.5885, -79.3640),
+        ("2f-topo-eh-hollow", "West Creek Hollow (3DEP)", 41.5860, -79.3550),
     ]
     lidar_vals = enrich_points_3dep([(p[2], p[3]) for p in topo_probes], dem_sampler)
     for (tid, tname, lat, lng), lv in zip(topo_probes, lidar_vals):
@@ -323,7 +325,7 @@ def build_wmu_2f_pack(legacy_2f_path, out_path, dem_sampler=None):
             "wmu": "2F",
             "packId": "wmu-2f",
             "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "focusArea": "Queen Creek / Piney Run & East Hickory Creek (Allegheny NF — WMU 2F)",
+            "focusArea": "Allegheny National Forest sample area (WMU 2F)",
             "anchorLat": 41.63688,
             "anchorLng": -79.30829,
             "bbox": [-79.42, 41.54, -79.25, 41.68],
@@ -333,7 +335,7 @@ def build_wmu_2f_pack(legacy_2f_path, out_path, dem_sampler=None):
                 "USFWS National Wetlands Inventory (NWI)",
                 "USGS National Hydrography Dataset (NHD) High-Res Flowlines",
                 "USGS 3DEP 1m Bare-Earth LiDAR Elevation, Slope & Aspect",
-                "Queen Creek Bear Field Card Planning Stands (Verify on Ground)"
+                "Camp field card no-shoot point (verify on ground)"
             ],
             "honestyNotice": "Real surveyed public GIS data only. Zero synthetic terrain shapes or invented scores."
         },
