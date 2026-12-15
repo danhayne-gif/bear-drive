@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'beardrive-shell-v2.5.1';
+const SHELL_CACHE = 'beardrive-shell-v2.5.2';
 const TILE_CACHE = 'beardrive-tiles-v2';
 const PACK_CACHE = 'beardrive-packs-v2.4.1';
 
@@ -121,6 +121,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
+  // Find Oaks images (imagery.geoplatform.gov) are neither same-origin nor a tile host, so they pass
+  // straight to the network and are never cached.
   // Map tiles (OpenTopoMap, USGS Topo, USGS 3DEP contours/hillshade, Esri Satellite): cache-first
   if (TILE_HOSTS.some((h) => url.hostname.endsWith(h))) {
     event.respondWith(

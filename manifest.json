@@ -1,5 +1,5 @@
 {
-  "name": "Bear Drive — PA Statewide Tactical Planner (v2.5.1-pa-statewide)",
+  "name": "Bear Drive — PA Statewide Tactical Planner (v2.5.2-pa-statewide)",
   "short_name": "Bear Drive",
   "description": "Offline-first Pennsylvania statewide bear & deer drive tactical planner (58 Pa. Code § 141.42 compliant) covering all 22 PA WMUs with on-demand IndexedDB offline GIS packs (PASDA DCNR/USFS stands, USFWS NWI wetlands, USGS NHD streams & 3DEP LiDAR), statewide NOAA WMM2025 declination, full-range crossfire check, live compass HUD, and Zero-Signal QR sync.",
   "start_url": "./index.html",
