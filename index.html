@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Bear Drive — PA Statewide Tactical Planner (v2.4-pa-statewide)</title>
+  <title>Bear Drive — PA Statewide Tactical Planner (v2.4.1-pa-statewide)</title>
 
   <!-- Bundled Offline-First CSS & Libraries (Zero CDN Dependency) -->
   <link rel="stylesheet" href="./vendor/tailwind.min.css">
@@ -140,6 +140,25 @@
       #crew-badge { padding: 2px 5px; min-width: 48px; }
       #wind-status-pill { padding: 2px 6px; min-height: 32px; min-width: 0; font-size: 0.72rem; white-space: nowrap; }
       #offline-status-pill { padding: 2px 6px; min-height: 32px; min-width: 0; font-size: 0.68rem; white-space: nowrap; }
+
+      #wmu-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      #wmu-grid > button {
+        display: block;
+        flex-shrink: 0;
+        width: 100%;
+        height: auto;
+        min-height: 44px;
+        overflow: visible;
+      }
+      #wmu-grid .wmu-badge-nowrap {
+        white-space: nowrap;
+        overflow-wrap: normal;
+        flex-shrink: 0;
+      }
 
       #app-menu-toggle { display: inline-flex; min-width: 40px; min-height: 40px; }
       #app-menu-toggle[aria-expanded="true"] .menu-open-icon { display: none; }
@@ -295,8 +314,8 @@
       <div class="header-location-info min-w-0">
         <div class="header-title text-xs sm:text-sm font-bold tracking-wide text-white leading-tight flex items-center gap-1.5 flex-wrap">
           <span class="truncate">Bear Drive</span>
-          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.4-pa-statewide</span>
-          <button id="btn-wmu-selector" onclick="openWMUModal()" class="keep-compact bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU (All 23 Units) or Search Location">
+          <span id="build-version-badge" class="keep-compact bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[9px] px-1.5 py-0.5 rounded uppercase tracking-tight shrink-0" title="Confirm all crew phones show this same build before starting drive">v2.4.1-pa-statewide</span>
+          <button id="btn-wmu-selector" onclick="openWMUModal()" class="keep-compact bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/40 text-amber-200 text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold flex items-center gap-1 transition cursor-pointer shrink-0" title="Change PA WMU (All 22 Units) or Search Location">
             <span id="header-wmu-badge">WMU 2F • NW • 25-Hunter Cap</span>
             <i class="fa-solid fa-chevron-down text-[8px]"></i>
           </button>
@@ -506,9 +525,9 @@
         <div>
           <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-sliders text-amber-400"></i> Statewide PA Tools &amp; Packs
-            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.4-pa-statewide</span>
+            <span class="keep-compact bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[9px] px-1.5 py-0.5 rounded">v2.4.1-pa-statewide</span>
           </h3>
-          <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • All 23 PA WMUs • Offline Packs</p>
+          <p class="text-[11px] text-slate-400">58 Pa. Code § 141.42 • All 22 PA WMUs • Offline Packs</p>
         </div>
         <button onclick="closeToolsDrawer()" aria-label="Close tools" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-sm">
           <i class="fa-solid fa-xmark"></i>
@@ -522,25 +541,25 @@
           <i class="fa-solid fa-rotate-left"></i> Reset Map (clear the whole drive)
         </button>
 
-        <!-- STATEWIDE ON-DEMAND WMU DATA PACKS MANAGER (ALL 23 PA WMUs) -->
+        <!-- STATEWIDE ON-DEMAND WMU DATA PACKS MANAGER (ALL 22 PA WMUs) -->
         <section id="wmu-packs-section" class="bg-slate-950/85 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-database"></i> WMU Data Packs (23 Units)
+              <i class="fa-solid fa-database"></i> WMU Data Packs (22 Units)
             </h4>
-            <span id="wmu-packs-summary-badge" class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-600/40 px-1.5 py-0.5 rounded">1 / 23 Offline</span>
+            <span id="wmu-packs-summary-badge" class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-600/40 px-1.5 py-0.5 rounded">1 / 22 Offline</span>
           </div>
           <p class="text-[10px] text-slate-400 leading-snug">
             IndexedDB persistent offline packs (PASDA DCNR/USFS stands, USFWS NWI wetlands, USGS NHD drainages &amp; 3DEP LiDAR). Un-downloaded WMUs stay strictly honest on base topo — zero synthetic cover.
           </p>
           <div class="flex items-center gap-1.5">
-            <input id="wmu-pack-filter" type="text" placeholder="Filter 23 WMUs (e.g. 2G, 4D, NC)..." oninput="renderWMUPackManager()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-            <button id="btn-pack-filter-ring1" onclick="togglePackFilterMode()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 px-2 py-1.5 rounded-lg text-[10px] font-bold shrink-0" title="Toggle between All 23 WMUs and Ring 1 Ready Packs">
-              All 23
+            <input id="wmu-pack-filter" type="text" placeholder="Filter 22 WMUs (e.g. 2G, 4D, NC)..." oninput="renderWMUPackManager()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+            <button id="btn-pack-filter-ring1" onclick="togglePackFilterMode()" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 px-2 py-1.5 rounded-lg text-[10px] font-bold shrink-0" title="Toggle between All 22 WMUs and Ring 1 Ready Packs">
+              All 22
             </button>
           </div>
           <div id="wmu-packs-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
-            <!-- Populated dynamically with all 23 PA WMUs -->
+            <!-- Populated dynamically with all 22 PA WMUs -->
           </div>
           <div id="wmu-packs-storage-note" class="text-[9px] font-mono text-slate-400 flex items-center justify-between border-t border-slate-800 pt-1.5">
             <span>IndexedDB Storage: checking...</span>
@@ -631,7 +650,7 @@
           <!-- Map Layer & Boundary Toggles -->
           <div class="space-y-1.5 pt-1 border-t border-slate-800/80 text-xs">
             <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <span class="text-[11px] text-slate-300">PA 23-WMU Boundaries Overlay</span>
+              <span class="text-[11px] text-slate-300">PA 22-WMU Boundaries Overlay</span>
               <input id="chk-wmu-boundaries" type="checkbox" checked onchange="syncBearLayerCheckboxes()" class="accent-amber-500 w-4 h-4">
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer">
@@ -693,7 +712,7 @@
           <button id="btn-install-pwa" onclick="triggerPWAInstall()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-mobile-screen-button"></i> Install App on Phone / Home Screen
           </button>
-          <p id="pwa-status-note" class="text-[10px] text-slate-400">Base PWA ships lean (23-WMU borders + WMU 2F bundled). Download other WMU packs above as needed.</p>
+          <p id="pwa-status-note" class="text-[10px] text-slate-400">Base PWA ships lean (22-WMU borders + WMU 2F bundled). Download other WMU packs above as needed.</p>
         </section>
 
         <!-- 3. PA Legal Shooting Hours, Statewide NOAA Declination, Mobile GPS Status & Live Weather -->
@@ -719,7 +738,7 @@
           <div class="grid grid-cols-2 gap-2 text-xs">
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
               <div class="text-[10px] text-slate-400 uppercase font-semibold">NOAA WMM Declin.</div>
-              <div id="drawer-declination-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">9.8° W (2026)</div>
+              <div id="drawer-declination-text" class="font-mono font-bold text-amber-300 text-[11px] mt-0.5">9.8° W (WMM25)</div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
               <div class="text-[10px] text-slate-400 uppercase font-semibold">Phone GPS &amp; Elev</div>
@@ -727,7 +746,7 @@
             </div>
           </div>
           <div class="text-[10px] text-slate-400">
-            PA legal big-game hours &amp; 2026 NOAA WMM magnetic declination (-8.8°W to -12.2°W across PA) compute offline.
+            PA legal big-game hours &amp; NOAA WMM2025 magnetic declination (-8.8°W to -12.2°W across PA) compute offline for the active hunting year.
           </div>
         </section>
 
@@ -744,7 +763,7 @@
               <i class="fa-solid fa-upload"></i> Import .GPX
             </button>
           </div>
-          <p class="text-[10px] text-slate-400">Exports Standers, Walkers, Rally point, and push routes as GPX 1.1. Imports cap cleanly at 25 hunters.</p>
+          <p class="text-[10px] text-slate-400">Exports Standers, Walkers, Camp rally point (<code>camp</code>), and push routes as GPX 1.1. Imports cap cleanly at 25 hunters.</p>
         </section>
 
         <!-- 5. Camp Radio & Briefing Notes -->
@@ -990,7 +1009,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const BUILD_VERSION = 'v2.4-pa-statewide';
+    const BUILD_VERSION = 'v2.4.1-pa-statewide';
     const MAX_PA_PARTY = window.BearDriveRegistry?.PA_DRIVE_LEGAL_RULES?.maxHunters || 25;
     const FULL_RIFLE_CHECK_YARDS = 2000;
 
@@ -1005,7 +1024,7 @@
       east_hickory: { code: '2F', name: 'East Hickory Creek / Allegheny NF', lat: 41.586, lng: -79.355, bearHarvest: '213–258 bears/yr (2022–24) • 70% Opening Sat • No ext. season' }
     };
 
-    // Centralized Statewide 23-WMU Registry (sourced from js/wmu-registry.js)
+    // Centralized Statewide 22-WMU Registry (sourced from js/wmu-registry.js; former 2H folded into 2G)
     const PA_WMUS = (window.BearDriveRegistry && Array.isArray(window.BearDriveRegistry.PA_WMU_REGISTRY))
       ? window.BearDriveRegistry.PA_WMU_REGISTRY
       : [WMU_2F_CAMP_BLOCKS.queen_creek];
@@ -1015,6 +1034,10 @@
 
     // Global App State
     let currentWMU = { ...(PA_WMUS.find(w => w.code === '2F') || PA_WMUS[0]) };
+    let lastViewport = null;      // { lat, lng, zoom } persisted on pan/zoom/search so reload resumes exact camera
+    let searchedLocation = null;  // { name, lat, lng, zoom, wmuCode } persisted when user jumps to a searched place/coords
+    let viewportSaveTimer = null;
+    let bootCompleted = false;
     let map = null;
     let baseMapLayers = {};
     let overlayMapLayers = {};
@@ -1117,19 +1140,52 @@
     }
 
     function updateDeclinationDisplay(overrideLat = null, overrideLng = null) {
+      const activeYear = window.BearDriveRegistry?.getActiveHuntingYear
+        ? window.BearDriveRegistry.getActiveHuntingYear()
+        : new Date().getFullYear();
       const deg = getActiveDeclinationDeg(overrideLat, overrideLng);
       const fmt = window.BearDriveRegistry?.formatDeclination
         ? window.BearDriveRegistry.formatDeclination(deg)
         : `${Math.abs(deg).toFixed(1)}° W`;
       const el = document.getElementById('drawer-declination-text');
-      if (el) el.innerText = `${fmt} (WMM26)`;
+      if (el) el.innerText = `${fmt} (WMM ${activeYear})`;
+    }
+
+    function normalizeWMUCode(code) {
+      if (window.BearDriveRegistry?.normalizeWMUCode) {
+        return window.BearDriveRegistry.normalizeWMUCode(code);
+      }
+      const raw = String(code || '').trim().toUpperCase();
+      return raw === '2H' ? '2G' : raw;
     }
 
     function getRegistryWMU(code) {
+      const norm = normalizeWMUCode(code);
       if (window.BearDriveRegistry?.getWMU) {
-        return window.BearDriveRegistry.getWMU(code);
+        return window.BearDriveRegistry.getWMU(norm);
       }
-      return PA_WMUS.find(w => w.code === code) || null;
+      return PA_WMUS.find(w => w.code === norm) || null;
+    }
+
+    function recordViewport(lat, lng, zoom) {
+      if (!isValidLatLng(lat, lng)) return;
+      const z = (typeof zoom === 'number' && isFinite(zoom)) ? Math.max(5, Math.min(19, zoom)) : (map ? map.getZoom() : 14);
+      lastViewport = {
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        zoom: z
+      };
+    }
+
+    function scheduleViewportSave() {
+      if (!bootCompleted || !map) return;
+      const c = map.getCenter();
+      recordViewport(c.lat, c.lng, map.getZoom());
+      if (viewportSaveTimer) clearTimeout(viewportSaveTimer);
+      viewportSaveTimer = setTimeout(() => {
+        viewportSaveTimer = null;
+        saveState();
+      }, 250);
     }
 
     function formatBytesHuman(bytes) {
@@ -1169,6 +1225,7 @@
       syncDriveToggleLabel();
       applyWMUHeader();
       await updateCachedTileCount();
+      bootCompleted = true;
     };
 
     const appMenuToggle = document.getElementById('app-menu-toggle');
@@ -1276,7 +1333,7 @@
       corridorLayerGroup = L.layerGroup().addTo(map);
 
       overlayMapLayers = {
-        'PA 23-WMU Boundaries (Offline)': wmuBoundaryLayerGroup,
+        'PA 22-WMU Boundaries (Offline)': wmuBoundaryLayerGroup,
         'WMU Surveyed Stands, Cover & Wetlands (Offline Pack)': coverLayerGroup,
         'USGS NHD Drainages, 3DEP LiDAR & Stands (Offline Pack)': corridorLayerGroup,
         'USGS 3DEP Shaded Relief (Online)': usgsHillshade,
@@ -1295,6 +1352,7 @@
         updateDeclinationDisplay();
         scheduleDriveAreaCacheCheck();
         checkMapCenterWMUHonesty();
+        scheduleViewportSave();
       });
       map.on('click', onMapClick);
 
@@ -1316,9 +1374,9 @@
       scheduleDriveAreaCacheCheck();
     }
 
-    // ==================== STATEWIDE 23-WMU BOUNDARIES & ON-DEMAND OFFLINE PACK ENGINE ====================
+    // ==================== STATEWIDE 22-WMU BOUNDARIES & ON-DEMAND OFFLINE PACK ENGINE ====================
     async function initStatewidePacksAndBoundaries() {
-      // 1. Load official 23-WMU PGC boundaries GeoJSON (bundled in app shell)
+      // 1. Load official 22-WMU PGC boundaries GeoJSON (bundled in app shell; former 2H folded into 2G)
       try {
         const res = await fetch('./data/pa-wmu-boundaries.geojson');
         if (res.ok) {
@@ -1410,8 +1468,8 @@
                 <div>Offline Pack: ${packText}</div>
               </div>
               <div class="flex gap-1.5 mt-2">
-                <button onclick="selectWMU('${escapeAttr(wid)}')" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 rounded text-[11px]">Focus WMU ${escapeHTML(wid)}</button>
-                ${!installed && reg.pack?.availableOnServer ? `<button onclick="downloadWMUPackUI('${escapeAttr(wid)}')" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-1.5 rounded text-[11px]">Download Pack</button>` : ''}
+                <button onclick="selectWMU('${escapeJsAttr(wid)}')" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 rounded text-[11px]">Focus WMU ${escapeHTML(wid)}</button>
+                ${!installed && reg.pack?.availableOnServer ? `<button onclick="downloadWMUPackUI('${escapeJsAttr(wid)}')" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-1.5 rounded text-[11px]">Download Pack</button>` : ''}
               </div>
             </div>
           `, { minWidth: 220 });
@@ -1644,7 +1702,7 @@
 
           const addBtnHtml = isNoShoot
             ? `<div class="mt-1.5 bg-red-950/80 border border-red-600/70 rounded px-2 py-1 text-[10px] text-red-200 font-bold">NO-SHOOT BOTTOM — never fire across confluence or at the line.</div>`
-            : `<button onclick="addCampFeatureStander('${escapeAttr(props.id)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">Assign Stander Here</button>`;
+            : `<button onclick="addCampFeatureStander('${escapeJsAttr(props.id)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">Assign Stander Here</button>`;
 
           ptMarker.bindPopup(`
             <div class="p-1 text-slate-100 min-w-[205px]">
@@ -1660,11 +1718,12 @@
       });
     }
 
-    // ==================== WMU DATA PACKS MANAGER DRAWER (ALL 23 WMUs) ====================
+    // ==================== WMU DATA PACKS MANAGER DRAWER (ALL 22 WMUs) ====================
     function togglePackFilterMode() {
       packFilterRing1Only = !packFilterRing1Only;
       const btn = document.getElementById('btn-pack-filter-ring1');
-      if (btn) btn.innerText = packFilterRing1Only ? 'Ring 1 (6)' : 'All 23';
+      const ring1Count = PA_WMUS.filter(w => w.pack?.ring === 1).length;
+      if (btn) btn.innerText = packFilterRing1Only ? `Ring 1 (${ring1Count})` : `All ${PA_WMUS.length}`;
       renderWMUPackManager();
     }
 
@@ -1708,15 +1767,15 @@
         } else if (inst) {
           statusBadge = `<span class="keep-compact text-[9px] font-mono text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 px-1.5 py-0.5 rounded">Downloaded (Cached Offline)</span>`;
           actionBtns = `
-            <button onclick="selectWMU('${escapeAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-emerald-700/80 hover:bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded">Open</button>
-            <button onclick="removeWMUPackUI('${escapeAttr(w.code)}')" class="keep-compact bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-red-300 text-[10px] font-bold px-2 py-1 rounded" title="Remove WMU ${escapeAttr(w.code)} from device storage">Remove</button>
+            <button onclick="selectWMU('${escapeJsAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-emerald-700/80 hover:bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded">Open</button>
+            <button onclick="removeWMUPackUI('${escapeJsAttr(w.code)}')" class="keep-compact bg-slate-800 hover:bg-red-900/70 border border-slate-700 text-red-300 text-[10px] font-bold px-2 py-1 rounded" title="Remove WMU ${escapeAttr(w.code)} from device storage">Remove</button>
           `;
         } else if (canDownload) {
           statusBadge = `<span class="keep-compact text-[9px] font-mono text-cyan-300 bg-slate-800 border border-cyan-500/30 px-1.5 py-0.5 rounded">Available for Download</span>`;
-          actionBtns = `<button onclick="downloadWMUPackUI('${escapeAttr(w.code)}')" class="keep-compact bg-cyan-700 hover:bg-cyan-600 text-white text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1"><i class="fa-solid fa-download text-[9px]"></i> Download Pack</button>`;
+          actionBtns = `<button onclick="downloadWMUPackUI('${escapeJsAttr(w.code)}')" class="keep-compact bg-cyan-700 hover:bg-cyan-600 text-white text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1"><i class="fa-solid fa-download text-[9px]"></i> Download Pack</button>`;
         } else {
           statusBadge = `<span class="keep-compact text-[9px] font-mono text-slate-400 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded">Ring 2 • Base Topo</span>`;
-          actionBtns = `<button onclick="selectWMU('${escapeAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-bold px-2 py-1 rounded">View WMU</button>`;
+          actionBtns = `<button onclick="selectWMU('${escapeJsAttr(w.code)}'); closeToolsDrawer();" class="keep-compact bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-bold px-2 py-1 rounded">View WMU</button>`;
         }
 
         const isActive = currentWMU?.code === w.code;
@@ -1811,14 +1870,17 @@
       applyWMUHeader();
       await loadActiveWMUPack('2F', { silent: true });
       renderWMUBoundariesOverlay();
-      map.flyTo([blk.lat, blk.lng], blockId === 'queen_creek' ? 15 : 14);
+      const blkZoom = blockId === 'queen_creek' ? 15 : 14;
+      searchedLocation = null;
+      recordViewport(blk.lat, blk.lng, blkZoom);
+      map.flyTo([blk.lat, blk.lng], blkZoom);
       updateShootingHours();
       updateDeclinationDisplay();
       updateSeasonLogic(true);
       updateDriveMetrics();
       saveState();
       closeToolsDrawer();
-      showToast(`Jumped to ${blk.name.split('(')[0].trim()}`, 'Showing bundled WMU 2F USFS ANF 2026 cover, USFWS NWI swamps & USGS NHD streams.');
+      showToast(`Jumped to ${blk.name.split('(')[0].trim()}`, 'Showing bundled WMU 2F USFS ANF cover, USFWS NWI swamps & USGS NHD streams.');
     }
 
     function requestLoadQueenCreekDrive(driveId) {
@@ -1959,11 +2021,18 @@
       if (winEl) driveWindow = winEl.value;
 
       const reg = getRegistryWMU(currentWMU?.code);
+      const activeYear = window.BearDriveRegistry?.getActiveHuntingYear
+        ? window.BearDriveRegistry.getActiveHuntingYear()
+        : new Date().getFullYear();
+      const sched = reg && window.BearDriveRegistry?.getWMUSeasonSchedule
+        ? window.BearDriveRegistry.getWMUSeasonSchedule(reg, activeYear)
+        : (reg?.seasons || null);
+
       const metaCard = document.getElementById('wmu-meta-card');
-      if (metaCard && reg) {
+      if (metaCard && reg && sched) {
         const pub = reg.publicLandAcres || {};
-        const extBadge = reg.seasons.extendedBear.eligible
-          ? `<span class="text-emerald-300 font-bold">${escapeHTML(reg.seasons.extendedBear.label)}</span>`
+        const extBadge = sched.extendedBear.eligible
+          ? `<span class="text-emerald-300 font-bold">${escapeHTML(sched.extendedBear.label)}</span>`
           : `<span class="text-amber-300 font-bold">No Extended Firearms Bear Season</span>`;
         metaCard.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -1971,19 +2040,20 @@
             <span class="font-mono text-slate-400">${reg.landAreaSqMi.toLocaleString()} sq mi</span>
           </div>
           <div class="text-slate-300">Public Land: <strong class="text-emerald-300">${(pub.total || 0).toLocaleString()} ac</strong> (SF ${(pub.stateForest || 0).toLocaleString()} • SGL ${(pub.sgl || 0).toLocaleString()}${pub.anf ? ` • ANF ${pub.anf.toLocaleString()}` : ''} • SP ${(pub.stateParks || 0).toLocaleString()})</div>
-          <div>Extended Bear: ${extBadge} • Archery: <span class="font-mono text-cyan-300">${escapeHTML(reg.seasons.archeryBear2026)}</span></div>
-          ${reg.seasons.elkRangeWarning ? `<div class="text-red-300 font-semibold">⚠ Elk Range Overlap — driving Elk or Turkey is unlawful statewide.</div>` : ''}
-          ${reg.seasons.specialRegsArea ? `<div class="text-amber-300 font-semibold">⚠ PGC Special Regulations Area — verify legal firearm/shotgun rules.</div>` : ''}
+          <div>${escapeHTML(sched.seasonSpan)} Extended Bear: ${extBadge} • Archery: <span class="font-mono text-cyan-300">${escapeHTML(sched.archeryBear)}</span></div>
+          ${sched.elkRangeWarning ? `<div class="text-red-300 font-semibold">⚠ Elk Range Overlap — driving Elk or Turkey is unlawful statewide.</div>` : ''}
+          ${sched.specialRegsArea ? `<div class="text-amber-300 font-semibold">⚠ PGC Special Regulations Area — verify legal firearm/shotgun rules.</div>` : ''}
         `;
       }
 
       const box = document.getElementById('season-advisory-box');
       if (box) {
         const wmuCode = reg ? reg.code : (currentWMU?.code || 'PA');
-        const ext = reg?.seasons?.extendedBear;
+        const ext = sched?.extendedBear;
+        const firearmsDates = sched?.statewideFirearmsBear?.dates || `Nov ${activeYear}`;
         const extSentence = ext
           ? (ext.eligible
-              ? `WMU ${wmuCode} IS eligible for Extended Firearms Bear (${ext.dates2026}; verify current PGC Digest).`
+              ? `WMU ${wmuCode} IS eligible for Extended Firearms Bear (${ext.dates}; verify current PGC Digest).`
               : `No extended firearms bear season in WMU ${wmuCode} — do not assume other WMU dates apply.`)
           : 'Verify WMU-specific dates in the current PGC Hunting & Trapping Digest.';
 
@@ -1991,19 +2061,19 @@
           box.innerHTML = `<strong class="text-amber-300">PA Deer Drive Mode — WMU ${escapeHTML(wmuCode)} (58 Pa. Code § 141.42):</strong> Max 25 hunters statewide; 250 sq. in. fluorescent orange required. Radio/phone use strictly limited to hunter positions &amp; safety.`;
         } else if (driveWindow === 'extended_bear') {
           if (ext && ext.eligible) {
-            box.innerHTML = `<strong class="text-emerald-400">Extended Firearms Bear — WMU ${escapeHTML(wmuCode)} (${escapeHTML(ext.dates2026)}):</strong> Eligible unit under PGC seasons (verify current annual Digest). Overlaps regular firearms deer season — verify orange &amp; concurrent bear tag rules.`;
+            box.innerHTML = `<strong class="text-emerald-400">Extended Firearms Bear — WMU ${escapeHTML(wmuCode)} (${escapeHTML(ext.dates)}):</strong> Eligible unit under ${escapeHTML(sched.seasonSpan)} PGC seasons (verify current annual Digest). Overlaps regular firearms deer season — verify orange &amp; concurrent bear tag rules.`;
           } else {
             box.innerHTML = `<strong class="text-red-300">Not Eligible in WMU ${escapeHTML(wmuCode)}:</strong> Extended firearms bear season is NOT open in WMU ${escapeHTML(wmuCode)} (eligible units: 2B, 5B, 5C, 5D full window; 3A–3D, 4C, 4E, 5A short window). Switch to Regular Firearms Bear or verify the current PGC Digest.`;
           }
         } else if (driveWindow === 'opening_sat_am') {
-          box.innerHTML = `<strong class="text-emerald-400">Statewide Firearms Bear Opening Sat — WMU ${escapeHTML(wmuCode)} (2026: Nov 21–24; verify PGC Digest):</strong> ~64% of statewide firearms bears fall Opening Saturday. Favor gentler oak benches &amp; interior hemlock/swamp away from roads. ${escapeHTML(extSentence)}`;
+          box.innerHTML = `<strong class="text-emerald-400">Statewide Firearms Bear Opening Sat — WMU ${escapeHTML(wmuCode)} (${escapeHTML(firearmsDates)}; verify PGC Digest):</strong> ~64% of statewide firearms bears fall Opening Saturday. Favor gentler oak benches &amp; interior hemlock/swamp away from roads. ${escapeHTML(extSentence)}`;
         } else if (driveWindow === 'rifle_midday') {
           box.innerHTML = `<strong class="text-amber-300">Midday Bedded-Bear Note (10:00 AM – 2:30 PM — WMU ${escapeHTML(wmuCode)}):</strong> Pressured bears hold tight in dense laurel, hemlock &amp; swamp cover at midday. Use slower walkers (halt 1 min every ~50 yds) and tighter spacing. ${escapeHTML(extSentence)}`;
         } else if (driveWindow === 'rifle_late') {
-          box.innerHTML = `<strong class="text-amber-400">Late Rifle-Week (Sun–Tue — WMU ${escapeHTML(wmuCode)}; verify PGC Digest):</strong> Heavy Opening Sat harvest means remaining bears hold deep interior cover. ${escapeHTML(extSentence)}`;
+          box.innerHTML = `<strong class="text-amber-400">Late Rifle-Week (Sun–Tue, ${escapeHTML(firearmsDates)} — WMU ${escapeHTML(wmuCode)}; verify PGC Digest):</strong> Heavy Opening Sat harvest means remaining bears hold deep interior cover. ${escapeHTML(extSentence)}`;
         } else {
-          const archDates = reg?.seasons?.archeryBear2026 || 'Verify PGC Digest';
-          box.innerHTML = `<strong class="text-cyan-300">Archery / Muzzleloader — WMU ${escapeHTML(wmuCode)} (2026 Archery: ${escapeHTML(archDates)}):</strong> Pre-rifle pressure — verify WMU-specific archery/muzzleloader dates &amp; orange requirements in the current PGC Digest.`;
+          const archDates = sched?.archeryBear || 'Verify PGC Digest';
+          box.innerHTML = `<strong class="text-cyan-300">Archery / Muzzleloader — WMU ${escapeHTML(wmuCode)} (${activeYear} Archery: ${escapeHTML(archDates)}):</strong> Pre-rifle pressure — verify WMU-specific archery/muzzleloader dates &amp; orange requirements in the current PGC Digest.`;
         }
       }
 
@@ -2119,7 +2189,7 @@
         navigator.serviceWorker.register('./sw.js').then(() => {
           const el = document.getElementById('pwa-status-note');
           if (el) {
-            el.innerText = 'Offline Service Worker active (v2.4) — lean app shell, 23-WMU borders, and downloaded IndexedDB packs ready offline.';
+            el.innerText = 'Offline Service Worker active (v2.4.1) — lean app shell, 22-WMU borders, and downloaded IndexedDB packs ready offline.';
           }
         }).catch((err) => {
           console.warn('SW registration note:', err);
@@ -2285,7 +2355,7 @@
       }
     }
 
-    // ==================== STATEWIDE 23-WMU QUICK-SELECTOR & LOCATION SEARCH ====================
+    // ==================== STATEWIDE 22-WMU QUICK-SELECTOR & LOCATION SEARCH ====================
     function openWMUModal() {
       document.getElementById('wmu-modal').classList.remove('hidden');
       renderWMUGrid();
@@ -2313,27 +2383,27 @@
         const installed = !!installedPacksMap[w.code];
         const canDl = !!(serverPackManifest[w.code] || w.pack?.availableOnServer);
         const packPill = installed
-          ? '<span class="keep-compact text-[8px] font-mono bg-emerald-950 border border-emerald-500/50 text-emerald-300 px-1 py-0.5 rounded">Offline</span>'
+          ? '<span class="keep-compact wmu-badge-nowrap whitespace-nowrap shrink-0 text-[9px] font-mono bg-emerald-950 border border-emerald-500/50 text-emerald-300 px-1.5 py-0.5 rounded">Offline</span>'
           : (canDl
-              ? '<span class="keep-compact text-[8px] font-mono bg-cyan-950 border border-cyan-500/40 text-cyan-300 px-1 py-0.5 rounded">Pack Avail</span>'
-              : '<span class="keep-compact text-[8px] font-mono bg-slate-900 border border-slate-700 text-slate-400 px-1 py-0.5 rounded">Base Topo</span>');
+              ? '<span class="keep-compact wmu-badge-nowrap whitespace-nowrap shrink-0 text-[9px] font-mono bg-cyan-950 border border-cyan-500/40 text-cyan-300 px-1.5 py-0.5 rounded">Pack Avail</span>'
+              : '<span class="keep-compact wmu-badge-nowrap whitespace-nowrap shrink-0 text-[9px] font-mono bg-slate-900 border border-slate-700 text-slate-400 px-1.5 py-0.5 rounded">Base Topo</span>');
         const extPill = w.seasons?.extendedBear?.eligible
-          ? '<span class="text-emerald-400">Ext. Bear</span>'
-          : '<span class="text-slate-400">No Ext. Bear</span>';
+          ? '<span class="text-emerald-400 wmu-badge-nowrap whitespace-nowrap">Ext. Bear</span>'
+          : '<span class="text-slate-400 wmu-badge-nowrap whitespace-nowrap">No Ext. Bear</span>';
 
         return `
-          <button onclick="selectWMU('${escapeAttr(w.code)}')" class="text-left p-2.5 rounded-xl border transition ${
+          <button onclick="selectWMU('${escapeJsAttr(w.code)}')" class="text-left p-2.5 rounded-xl border transition ${
             active
               ? 'bg-amber-500/20 border-amber-400 text-white'
               : 'bg-slate-950/80 border-slate-800 hover:border-slate-600 text-slate-200'
           }">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-extrabold text-amber-400">WMU ${escapeHTML(w.code)} <span class="text-[9px] text-slate-400 font-normal">• ${escapeHTML(w.pgcRegion || 'PA')}</span></span>
+            <div class="flex items-center justify-between gap-1.5 w-full">
+              <span class="keep-compact wmu-badge-nowrap text-xs font-extrabold text-amber-400 whitespace-nowrap">WMU ${escapeHTML(w.code)} <span class="keep-compact text-[10px] text-slate-400 font-normal">• ${escapeHTML(w.pgcRegion || 'PA')}</span></span>
               ${packPill}
             </div>
-            <div class="text-[10px] text-slate-200 mt-0.5 leading-snug line-clamp-2">${escapeHTML(w.name)}</div>
-            <div class="keep-compact text-[9px] font-mono text-slate-400 mt-1 flex items-center justify-between gap-1">
-              <span>${w.landAreaSqMi ? `${Math.round(w.landAreaSqMi).toLocaleString()} mi²` : ''}</span>
+            <div class="keep-compact text-[11px] text-slate-200 mt-1 leading-snug">${escapeHTML(w.name)}</div>
+            <div class="keep-compact text-[10px] font-mono text-slate-400 mt-1 flex items-center justify-between gap-1.5 w-full">
+              <span class="wmu-badge-nowrap whitespace-nowrap">${w.landAreaSqMi ? `${Math.round(w.landAreaSqMi).toLocaleString()} mi²` : ''}</span>
               ${extPill}
             </div>
           </button>
@@ -2349,12 +2419,15 @@
       const inst = installedPacksMap[found.code];
       const targetLat = (inst && typeof inst.anchorLat === 'number') ? inst.anchorLat : (found.pack?.anchorLat ?? found.lat);
       const targetLng = (inst && typeof inst.anchorLng === 'number') ? inst.anchorLng : (found.pack?.anchorLng ?? found.lng);
+      const targetZoom = inst ? 13 : 11;
 
       currentWMU = { ...found, lat: targetLat, lng: targetLng };
+      searchedLocation = null;
+      recordViewport(targetLat, targetLng, targetZoom);
       applyWMUHeader();
       await loadActiveWMUPack(found.code, { silent: true });
       renderWMUBoundariesOverlay();
-      map.flyTo([targetLat, targetLng], inst ? 13 : 11);
+      map.flyTo([targetLat, targetLng], targetZoom);
       updateShootingHours();
       updateDeclinationDisplay(targetLat, targetLng);
       updateSeasonLogic(true);
@@ -2401,16 +2474,19 @@
         const lat = parseFloat(coordMatch[1]);
         const lng = parseFloat(coordMatch[2]);
         const detected = window.BearDriveRegistry?.detectWMUForPoint?.(lat, lng, wmuBoundariesGeoJSON);
+        const label = detected ? `${lat.toFixed(4)}, ${lng.toFixed(4)} (WMU ${detected.code})` : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
         currentWMU = detected
-          ? { ...detected, name: `${lat.toFixed(4)}, ${lng.toFixed(4)} (WMU ${detected.code})`, lat, lng }
-          : { code: 'CUSTOM', pgcRegion: 'PA', name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng, bearHarvest: 'Custom PA coordinates' };
+          ? { ...detected, name: label, lat, lng }
+          : { code: 'CUSTOM', pgcRegion: 'PA', name: label, lat, lng, bearHarvest: 'Custom PA coordinates' };
+        searchedLocation = { name: label, lat, lng, zoom: 14, wmuCode: currentWMU.code };
+        recordViewport(lat, lng, 14);
         applyWMUHeader();
         await loadActiveWMUPack(currentWMU.code, { silent: true });
         renderWMUBoundariesOverlay();
         map.flyTo([lat, lng], 14);
         fetchElevation(lat, lng, true);
         updateShootingHours();
-        updateDeclinationDisplay();
+        updateDeclinationDisplay(lat, lng);
         updateSeasonLogic(true);
         saveState();
         closeWMUModal();
@@ -2418,7 +2494,8 @@
         return;
       }
 
-      const wmuExact = PA_WMUS.find(w => w.code.toLowerCase() === raw.toLowerCase().replace(/^wmu\s*/i, ''));
+      const normalizedQuery = normalizeWMUCode(raw.replace(/^wmu\s*/i, ''));
+      const wmuExact = PA_WMUS.find(w => w.code === normalizedQuery);
       if (wmuExact) {
         selectWMU(wmuExact.code);
         return;
@@ -2435,13 +2512,15 @@
           currentWMU = detected
             ? { ...detected, name: shortName, lat, lng }
             : { ...currentWMU, name: shortName, lat, lng };
+          searchedLocation = { name: shortName, lat, lng, zoom: 14, wmuCode: currentWMU.code };
+          recordViewport(lat, lng, 14);
           applyWMUHeader();
           await loadActiveWMUPack(currentWMU.code, { silent: true });
           renderWMUBoundariesOverlay();
           map.flyTo([lat, lng], 14);
           fetchElevation(lat, lng, true);
           updateShootingHours();
-          updateDeclinationDisplay();
+          updateDeclinationDisplay(lat, lng);
           updateSeasonLogic(true);
           saveState();
           closeWMUModal();
@@ -2939,9 +3018,34 @@
       cancelPlacementMode();
     }
 
-    // ==================== RALLY / TRUCK POINT ====================
-    function setRallyPoint(lat, lng, label = 'Truck / Rally Point', skipSave = false) {
+    // ==================== CAMP / RALLY / TRUCK POINT ====================
+    const GENERIC_CAMP_RALLY_RE = /^(camp|rally|rally\s*point|truck|truck\s*\/?\s*rally(\s*point)?|camp\s*\/?\s*rally(\s*point)?)$/i;
+    const GEOGRAPHIC_CAMP_PLACE_RE = /\bcamp\s+(run|mountain|mtn\.?|mt\.?|creek|cr\.?|hollow|hol\.?|branch|fork|ridge|hill|valley|trail|road|rd\.?|brook|pond|lake|spring|gap|knob|point|flats?|draft|gully|stream|river)\b/i;
+
+    function normalizeCampWaypointLabel(rawLabel) {
+      const trimmed = String(rawLabel || '').trim();
+      if (!trimmed || GENERIC_CAMP_RALLY_RE.test(trimmed)) return 'camp';
+      return trimmed;
+    }
+
+    function isCampRallyWaypoint(name, type = '') {
+      const cleanName = String(name || '').trim();
+      const cleanType = String(type || '').trim().toLowerCase();
+      const explicitCampType = cleanType === 'camp' || cleanType === 'rally' || cleanType.includes('rally');
+      // Never misclassify geographic place names / natural features (e.g. "Camp Run", "Camp Mountain", "Camp Creek")
+      if (GEOGRAPHIC_CAMP_PLACE_RE.test(cleanName) && !explicitCampType) {
+        return false;
+      }
+      if (explicitCampType) return true;
+      if (GENERIC_CAMP_RALLY_RE.test(cleanName)) return true;
+      if (/^(base\s*camp|hunting\s*camp)$/i.test(cleanName)) return true;
+      if (/\b(truck|rally)\b/i.test(cleanName) && !GEOGRAPHIC_CAMP_PLACE_RE.test(cleanName)) return true;
+      return false;
+    }
+
+    function setRallyPoint(lat, lng, label = 'camp', skipSave = false) {
       if (rallyPoint && rallyPoint.marker) map.removeLayer(rallyPoint.marker);
+      const resolvedLabel = normalizeCampWaypointLabel(label);
 
       const icon = L.divIcon({
         className: 'custom-rally-marker',
@@ -2954,7 +3058,7 @@
       });
 
       const marker = L.marker([lat, lng], { icon, draggable: true }).addTo(map);
-      rallyPoint = { id: 'rally', title: label, lat, lng, marker };
+      rallyPoint = { id: 'camp', title: resolvedLabel, lat, lng, marker };
 
       marker.on('dragend', (ev) => {
         const pos = ev.target.getLatLng();
@@ -2967,28 +3071,39 @@
       bindRallyPopup();
       if (!skipSave) {
         saveState();
-        showToast('Rally Point Placed', 'Truck / Rally marker set. Kept safe when regenerating drives.');
+        showToast('Camp / Rally Point Placed', `Camp marker ("${resolvedLabel}") set. Kept safe when regenerating drives.`);
       }
+    }
+
+    function updateRallyTitle(value) {
+      if (!rallyPoint) return;
+      rallyPoint.title = normalizeCampWaypointLabel(value);
+      bindRallyPopup();
+      saveState();
     }
 
     function bindRallyPopup() {
       if (!rallyPoint) return;
       rallyPoint.marker.bindPopup(`
-        <div class="p-1 min-w-[180px] text-slate-100">
+        <div class="p-1 min-w-[185px] text-slate-100">
           <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-2">
             <span class="text-xs font-bold text-sky-400"><i class="fa-solid fa-truck-pickup mr-1"></i>${escapeHTML(rallyPoint.title)}</span>
+            <span class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">camp</span>
+          </div>
+          <div class="mb-2">
+            <input type="text" value="${escapeAttr(rallyPoint.title)}" placeholder="Camp label (default: camp)" onchange="updateRallyTitle(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
           </div>
           <div class="text-[11px] font-mono text-slate-400 mb-2">${rallyPoint.lat.toFixed(4)}, ${rallyPoint.lng.toFixed(4)}</div>
           <div class="flex flex-col gap-1.5">
-            <button onclick="startHUDNavigation('rally', 'rally')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-compass"></i> Hike Back to Truck (HUD)
+            <button onclick="startHUDNavigation('camp', 'rally')" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-compass"></i> Hike Back to Camp (HUD)
             </button>
             <button onclick="removeRallyPoint()" class="w-full bg-slate-800 hover:bg-red-900/60 text-red-400 py-1 rounded text-xs">
               <i class="fa-solid fa-trash"></i> Remove
             </button>
           </div>
         </div>
-      `, { minWidth: 195 });
+      `, { minWidth: 200 });
     }
 
     function removeRallyPoint() {
@@ -3411,7 +3526,7 @@
             ${item.hasCrossfire ? '<span class="text-red-400 ml-1" title="Crossfire overlap">⚠ Lane</span>' : ''}
             ${item.hasWindFlag ? '<span class="text-amber-400 ml-1" title="Upwind scent flag">💨 Wind</span>' : ''}
           </div>
-          <button onclick="toggleCrewAtStand('${item.id}', '${item.role}')" class="keep-compact shrink-0 px-2 py-1 rounded text-[10px] font-bold ${
+          <button onclick="toggleCrewAtStand('${escapeJsAttr(item.id)}', '${escapeJsAttr(item.role)}')" data-crew-id="${escapeAttr(item.id)}" data-crew-name="${escapeAttr(item.hunter || item.title)}" class="keep-compact shrink-0 px-2 py-1 rounded text-[10px] font-bold ${
             item.atStandAt ? 'bg-amber-500/25 border border-amber-400 text-amber-200' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
           }">
             ${item.atStandAt ? `✓ At Stand (${escapeHTML(item.atStandAt)})` : "Mark At Stand (this phone)"}
@@ -3478,6 +3593,7 @@
       checkCrossfireSafety();
       checkStanderWindFlags();
       standers.forEach(s => bindCrewPopup(s, 'stander'));
+      walkers.forEach(w => bindCrewPopup(w, 'walker'));
       updateDriveMetrics();
     }
 
@@ -3516,8 +3632,12 @@
       const statusAlerts = isStander ? `
         ${item.hasCrossfire ? '<div class="mb-1.5 bg-red-950/80 border border-red-500/80 text-red-200 rounded px-2 py-1 text-[10px]">⚠️ Lane overlaps another hunter within rifle range — rotate sector.</div>' : ''}
         ${item.hasWindFlag ? '<div class="mb-1.5 bg-amber-950/80 border border-amber-500/80 text-amber-200 rounded px-2 py-1 text-[10px]">💨 Upwind scent warning — wind blows toward drive/corridor.</div>' : ''}
-      ` : '';
+      ` : `
+        ${item.hasCrossfire ? '<div class="mb-1.5 bg-red-950/80 border border-red-500/80 text-red-200 rounded px-2 py-1 text-[10px]">⚠️ Push direction aims toward another hunter within rifle range — no shots forward.</div>' : ''}
+      `;
 
+      const safeId = escapeJsAttr(item.id);
+      const safeType = escapeJsAttr(type);
       const sectorControls = isStander ? `
         <div class="mb-2 bg-slate-950/80 border border-slate-800 rounded-lg p-1.5">
           <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
@@ -3525,9 +3645,9 @@
             <span class="font-mono font-bold text-emerald-400">${bearingDisplay}</span>
           </div>
           <div class="grid grid-cols-3 gap-1">
-            <button onclick="rotateStanderSector('${item.id}', -15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-1 rounded text-[10px] font-bold">-15°</button>
-            <button onclick="rotateStanderSector('${item.id}', null)" class="bg-slate-800 hover:bg-slate-700 text-amber-300 py-1 rounded text-[10px] font-bold">Auto</button>
-            <button onclick="rotateStanderSector('${item.id}', 15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-1 rounded text-[10px] font-bold">+15°</button>
+            <button onclick="rotateStanderSector('${safeId}', -15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-1 rounded text-[10px] font-bold">-15°</button>
+            <button onclick="rotateStanderSector('${safeId}', null)" class="bg-slate-800 hover:bg-slate-700 text-amber-300 py-1 rounded text-[10px] font-bold">Auto</button>
+            <button onclick="rotateStanderSector('${safeId}', 15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-1 rounded text-[10px] font-bold">+15°</button>
           </div>
         </div>` : '';
 
@@ -3539,29 +3659,29 @@
         : 'bg-amber-500 hover:bg-amber-400 text-slate-950';
 
       const content = `
-        <div class="p-1 min-w-[205px] text-slate-100">
+        <div class="p-1 min-w-[205px] text-slate-100" data-crew-id="${escapeAttr(item.id)}" data-crew-label="${escapeAttr(item.hunter || item.title)}">
           <div class="flex items-center justify-between border-b border-slate-700 pb-1 mb-2">
             <span class="text-xs font-bold ${colorClass}">${escapeHTML(item.title)}</span>
             <span class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">${roleName}</span>
           </div>
           ${statusAlerts}
           <div class="space-y-1.5 mb-2">
-            <input type="text" value="${escapeAttr(item.hunter || '')}" placeholder="Hunter name (e.g. Larry)" onchange="updateCrewField('${item.id}', '${type}', 'hunter', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
-            <input type="text" value="${escapeAttr(item.note || '')}" placeholder="Post note (e.g. Hemlock bench)" onchange="updateCrewField('${item.id}', '${type}', 'note', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
+            <input type="text" value="${escapeAttr(item.hunter || '')}" placeholder="Hunter name (e.g. O'Connor)" onchange="updateCrewField('${safeId}', '${safeType}', 'hunter', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
+            <input type="text" value="${escapeAttr(item.note || '')}" placeholder="Post note (e.g. Bob's Stand)" onchange="updateCrewField('${safeId}', '${safeType}', 'note', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-white placeholder-slate-500">
           </div>
           ${sectorControls}
           <div class="text-[10px] font-mono text-slate-400 mb-2">
             ${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}
           </div>
           <div class="flex flex-col gap-1.5">
-            <button onclick="toggleCrewAtStand('${item.id}', '${type}')" class="w-full ${atStandClass} font-extrabold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
+            <button onclick="toggleCrewAtStand('${safeId}', '${safeType}')" class="w-full ${atStandClass} font-extrabold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-circle-check"></i> ${atStandLabel}
             </button>
             <div class="text-[9px] text-slate-400 text-center -mt-0.5">Shows on this phone only. The leader sees it after a new QR share.</div>
-            <button onclick="startHUDNavigation('${item.id}', '${type}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
+            <button onclick="startHUDNavigation('${safeId}', '${safeType}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-compass"></i> Walk Here (HUD)
             </button>
-            <button onclick="removeCrewMember('${item.id}', '${type}')" class="w-full bg-slate-800 hover:bg-red-900/60 text-red-400 hover:text-red-200 py-1 rounded text-xs flex items-center justify-center gap-1">
+            <button onclick="removeCrewMember('${safeId}', '${safeType}')" class="w-full bg-slate-800 hover:bg-red-900/60 text-red-400 hover:text-red-200 py-1 rounded text-xs flex items-center justify-center gap-1">
               <i class="fa-solid fa-trash"></i> Remove
             </button>
           </div>
@@ -3674,10 +3794,10 @@
         pinMarker.topoMeta = { type, ele: pt.ele, lat: pt.lat, lng: pt.lng };
         pinMarker.bindPopup(`
           <div class="p-1 text-slate-100 min-w-[175px]">
-            <div class="font-bold text-xs mb-0.5" style="color: ${color};">${type}</div>
+            <div class="font-bold text-xs mb-0.5" style="color: ${color};">${escapeHTML(type)}</div>
             <div class="text-[11px] font-mono text-slate-300">Elevation: ${pt.ele.toLocaleString()} ft</div>
-            <div class="text-[10px] text-slate-400 mt-1 leading-snug">${note} Elevation only; says nothing about cover.</div>
-            <button onclick="addStander(${pt.lat}, ${pt.lng}, '${type} Post')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
+            <div class="text-[10px] text-slate-400 mt-1 leading-snug">${escapeHTML(note)} Elevation only; says nothing about cover.</div>
+            <button onclick="addStander(${pt.lat}, ${pt.lng}, '${escapeJsAttr(`${type} Post`)}')" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs">
               Assign Stander Here
             </button>
           </div>
@@ -3937,7 +4057,8 @@
       });
 
       if (rallyPoint) {
-        lines.push(`  <wpt lat="${rallyPoint.lat.toFixed(6)}" lon="${rallyPoint.lng.toFixed(6)}"><name>${escapeXML(rallyPoint.title)}</name><desc>Truck / Camp Rally Point</desc><sym>Truck</sym><type>Rally</type></wpt>`);
+        const campGpxName = normalizeCampWaypointLabel(rallyPoint.title);
+        lines.push(`  <wpt lat="${rallyPoint.lat.toFixed(6)}" lon="${rallyPoint.lng.toFixed(6)}"><name>${escapeXML(campGpxName)}</name><desc>Camp / Truck Rally Point</desc><sym>Campground</sym><type>camp</type></wpt>`);
       }
 
       topoPins.forEach((p, idx) => {
@@ -3998,8 +4119,8 @@
             const type = (w.querySelector('type')?.textContent || '').toLowerCase();
             const desc = w.querySelector('desc')?.textContent?.trim() || '';
 
-            if (type.includes('rally') || /\b(truck|rally)\b|^camp$/i.test(name)) {
-              setRallyPoint(lat, lng, name || 'Truck / Rally Point', true);
+            if (isCampRallyWaypoint(name, type)) {
+              setRallyPoint(lat, lng, normalizeCampWaypointLabel(name), true);
               importedBounds.push([lat, lng]);
             } else if (type.includes('walker') || /^w\d|walker|driver|pusher/i.test(name)) {
               if (addWalker(lat, lng, name || undefined, true, { note: desc }, true)) {
@@ -4090,11 +4211,17 @@
       const input = document.getElementById('input-drive-name');
       const name = (input.value || '').trim() || `WMU ${currentWMU.code} Drive (${new Date().toLocaleDateString()})`;
       const drives = getSavedDrives();
+      const center = map ? map.getCenter() : null;
+      const viewport = lastViewport || (center && isValidLatLng(center.lat, center.lng)
+        ? { lat: Number(center.lat.toFixed(6)), lng: Number(center.lng.toFixed(6)), zoom: map.getZoom() }
+        : null);
       const snapshot = {
         id: Date.now().toString(),
         name,
         savedAt: new Date().toLocaleDateString(),
         wmu: currentWMU,
+        viewport,
+        searchedLocation,
         driveSpecies,
         driveWindow,
         windAngle: currentWindAngle,
@@ -4121,13 +4248,23 @@
 
       clearDrivePlan(true);
       if (d.wmu && isValidLatLng(d.wmu.lat, d.wmu.lng)) {
-        const baseWmu = getRegistryWMU(d.wmu.code);
-        currentWMU = baseWmu ? { ...baseWmu, ...d.wmu, bearHarvest: d.wmu.bearHarvest || baseWmu.bearHarvest } : d.wmu;
+        const normCode = normalizeWMUCode(d.wmu.code);
+        const baseWmu = getRegistryWMU(normCode);
+        currentWMU = baseWmu
+          ? { ...baseWmu, ...d.wmu, code: baseWmu.code, bearHarvest: d.wmu.bearHarvest || baseWmu.bearHarvest }
+          : { ...d.wmu, code: normCode || d.wmu.code };
+        searchedLocation = d.searchedLocation && isValidLatLng(d.searchedLocation.lat, d.searchedLocation.lng)
+          ? { ...d.searchedLocation, wmuCode: normalizeWMUCode(d.searchedLocation.wmuCode || currentWMU.code) }
+          : null;
+        const targetVp = (d.viewport && isValidLatLng(d.viewport.lat, d.viewport.lng))
+          ? d.viewport
+          : { lat: currentWMU.lat, lng: currentWMU.lng, zoom: 14 };
+        recordViewport(targetVp.lat, targetVp.lng, targetVp.zoom);
         applyWMUHeader();
         await loadActiveWMUPack(currentWMU.code, { silent: true });
         renderWMUBoundariesOverlay();
-        updateDeclinationDisplay();
-        map.flyTo([currentWMU.lat, currentWMU.lng], 14);
+        updateDeclinationDisplay(targetVp.lat, targetVp.lng);
+        map.flyTo([targetVp.lat, targetVp.lng], targetVp.zoom || 14);
       }
       if (d.driveSpecies) {
         driveSpecies = d.driveSpecies;
@@ -4182,26 +4319,37 @@
         container.innerHTML = `<div class="text-[11px] text-slate-500 text-center py-2">No saved drives yet. Build a drive and tap Save.</div>`;
         return;
       }
-      container.innerHTML = drives.map(d => `
+      container.innerHTML = drives.map(d => {
+        const safeDriveId = escapeJsAttr(d.id);
+        return `
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 flex items-center justify-between gap-2">
-          <button class="min-w-0 cursor-pointer flex-1 text-left" onclick="loadNamedDrive('${d.id}')">
+          <button class="min-w-0 cursor-pointer flex-1 text-left" onclick="loadNamedDrive('${safeDriveId}')">
             <span class="block text-xs font-bold text-slate-100 truncate">${escapeHTML(d.name)}</span>
-            <span class="block text-[10px] text-slate-400 font-mono">WMU ${escapeHTML(d.wmu?.code || '2F')} • ${(d.s||[]).length}S / ${(d.w||[]).length}W • ${escapeHTML(d.savedAt || '')}</span>
+            <span class="block text-[10px] text-slate-400 font-mono">WMU ${escapeHTML(normalizeWMUCode(d.wmu?.code) || '2F')} • ${(d.s||[]).length}S / ${(d.w||[]).length}W • ${escapeHTML(d.savedAt || '')}</span>
           </button>
           <div class="flex items-center gap-1 shrink-0">
-            <button onclick="loadNamedDrive('${d.id}')" class="bg-slate-800 hover:bg-purple-600 text-slate-200 px-2 py-1 rounded text-[10px] font-bold">Load</button>
-            <button onclick="deleteNamedDrive('${d.id}')" aria-label="Delete saved drive" class="bg-slate-800 hover:bg-red-700 text-slate-400 hover:text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-trash"></i></button>
+            <button onclick="loadNamedDrive('${safeDriveId}')" class="bg-slate-800 hover:bg-purple-600 text-slate-200 px-2 py-1 rounded text-[10px] font-bold">Load</button>
+            <button onclick="deleteNamedDrive('${safeDriveId}')" aria-label="Delete saved drive" class="bg-slate-800 hover:bg-red-700 text-slate-400 hover:text-white px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-trash"></i></button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // ==================== LOCAL STORAGE PERSISTENCE ====================
     function saveState() {
       try {
+        const center = map ? map.getCenter() : null;
+        const vp = (lastViewport && isValidLatLng(lastViewport.lat, lastViewport.lng))
+          ? lastViewport
+          : (center && isValidLatLng(center.lat, center.lng)
+              ? { lat: Number(center.lat.toFixed(6)), lng: Number(center.lng.toFixed(6)), zoom: map.getZoom() }
+              : null);
         const payload = {
           version: BUILD_VERSION,
           wmu: currentWMU,
+          viewport: vp,
+          searchedLocation: (searchedLocation && isValidLatLng(searchedLocation.lat, searchedLocation.lng)) ? searchedLocation : null,
           driveSpecies,
           driveWindow,
           includeBackDoor: !!document.getElementById('chk-backdoor-stander')?.checked,
@@ -4231,9 +4379,53 @@
         }
         const data = JSON.parse(raw);
         if (data.wmu && isValidLatLng(data.wmu.lat, data.wmu.lng)) {
-          const baseWmu = PA_WMUS.find(x => x.code === data.wmu.code);
-          currentWMU = baseWmu ? { ...baseWmu, ...data.wmu, bearHarvest: data.wmu.bearHarvest || baseWmu.bearHarvest } : data.wmu;
-          map.setView([currentWMU.lat, currentWMU.lng], 14);
+          const normCode = normalizeWMUCode(data.wmu.code);
+          const baseWmu = getRegistryWMU(normCode);
+          // Preserve user's searched location name & coordinates without snapping back to WMU bbox center
+          currentWMU = baseWmu
+            ? {
+                ...baseWmu,
+                ...data.wmu,
+                code: baseWmu.code,
+                lat: data.wmu.lat,
+                lng: data.wmu.lng,
+                name: data.wmu.name || baseWmu.name,
+                bearHarvest: data.wmu.bearHarvest || baseWmu.bearHarvest
+              }
+            : { ...data.wmu, code: normCode || data.wmu.code };
+        }
+
+        if (data.searchedLocation && isValidLatLng(data.searchedLocation.lat, data.searchedLocation.lng)) {
+          searchedLocation = {
+            name: String(data.searchedLocation.name || currentWMU.name || ''),
+            lat: Number(data.searchedLocation.lat),
+            lng: Number(data.searchedLocation.lng),
+            zoom: (typeof data.searchedLocation.zoom === 'number' && isFinite(data.searchedLocation.zoom))
+              ? Math.max(5, Math.min(19, data.searchedLocation.zoom))
+              : 14,
+            wmuCode: normalizeWMUCode(data.searchedLocation.wmuCode || currentWMU.code)
+          };
+        } else {
+          searchedLocation = null;
+        }
+
+        // Restore exact user viewport (or searched location, or saved WMU view) instead of resetting to WMU bbox center
+        const savedVp = data.viewport && isValidLatLng(data.viewport.lat, data.viewport.lng)
+          ? {
+              lat: Number(data.viewport.lat),
+              lng: Number(data.viewport.lng),
+              zoom: (typeof data.viewport.zoom === 'number' && isFinite(data.viewport.zoom))
+                ? Math.max(5, Math.min(19, data.viewport.zoom))
+                : 14
+            }
+          : null;
+        const restoreTarget = savedVp
+          || searchedLocation
+          || (data.wmu && isValidLatLng(data.wmu.lat, data.wmu.lng) ? { lat: data.wmu.lat, lng: data.wmu.lng, zoom: 14 } : null);
+
+        if (restoreTarget && map) {
+          recordViewport(restoreTarget.lat, restoreTarget.lng, restoreTarget.zoom);
+          map.setView([restoreTarget.lat, restoreTarget.lng], restoreTarget.zoom, { animate: false });
         }
         applyWMUHeader();
 
@@ -4321,37 +4513,61 @@
       return ((a % 360) + 360) % 360;
     }
 
+    // Reconciles real compass sensor readings (iOS webkitCompassHeading or Android deviceorientationabsolute /
+    // absolute alpha) with active NOAA WMM2025 true-north declination and screen orientation angle.
+    // Strictly rejects relative (non-absolute) deviceorientation alpha so Android Chrome never overwrites true north.
+    function reconcileCompassHeading(ev, declinationDeg = getActiveDeclinationDeg(), screenAngleDeg = getScreenAngle(), isAbsoluteChannel = false) {
+      if (!ev || typeof ev !== 'object') return { heading: null, note: '' };
+      const decl = (typeof declinationDeg === 'number' && isFinite(declinationDeg)) ? declinationDeg : 0;
+      const scr = (typeof screenAngleDeg === 'number' && isFinite(screenAngleDeg)) ? screenAngleDeg : 0;
+
+      if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
+        const acc = ev.webkitCompassAccuracy;
+        if (typeof acc === 'number' && (acc < 0 || acc > 30)) {
+          return { heading: null, note: 'calibrate' };
+        }
+        const trueHeading = ((ev.webkitCompassHeading + decl + scr) % 360 + 360) % 360;
+        return { heading: trueHeading, note: '' };
+      }
+
+      const isAbsolute = isAbsoluteChannel ? (ev.absolute !== false) : (ev.absolute === true);
+      if (isAbsolute && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
+        // Android TYPE_ROTATION_VECTOR alpha is CCW from magnetic north -> convert to CW magnetic heading, then apply WMM declination to True North
+        const magneticHeading = (360 - ev.alpha) % 360;
+        const trueHeading = ((magneticHeading + decl + scr) % 360 + 360) % 360;
+        return { heading: trueHeading, note: '' };
+      }
+      return { heading: null, note: '' };
+    }
+
     function attachCompassEvents() {
       if (compassListening) return;
       compassListening = true;
-      const accept = (heading) => {
-        deviceCompassHeading = ((heading + getScreenAngle()) % 360 + 360) % 360;
-        deviceCompassHeadingAt = Date.now();
-        deviceCompassNote = '';
-        if (activeHUDTarget) updateHUDDisplay();
-      };
-      const absHandler = (ev) => {
-        if (ev.absolute === true && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
-          accept((360 - ev.alpha) % 360);
+      let receivedAbsoluteEvent = false;
+      const applyReconciled = (ev, isAbsoluteChannel) => {
+        const res = reconcileCompassHeading(ev, getActiveDeclinationDeg(), getScreenAngle(), isAbsoluteChannel);
+        if (res.note === 'calibrate') {
+          deviceCompassNote = 'calibrate';
+          return;
+        }
+        if (typeof res.heading === 'number' && !isNaN(res.heading)) {
+          if (isAbsoluteChannel) receivedAbsoluteEvent = true;
+          deviceCompassHeading = res.heading;
+          deviceCompassHeadingAt = Date.now();
+          deviceCompassNote = '';
+          if (activeHUDTarget) updateHUDDisplay();
         }
       };
-      const iosHandler = (ev) => {
-        if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
-          const acc = ev.webkitCompassAccuracy;
-          if (typeof acc === 'number' && (acc < 0 || acc > 30)) {
-            deviceCompassNote = 'calibrate';
-            return; // unreliable reading, don't use it
-          }
-          accept(ev.webkitCompassHeading + getActiveDeclinationDeg());
-        } else if (ev.absolute === true && typeof ev.alpha === 'number' && !isNaN(ev.alpha)) {
-          accept((360 - ev.alpha) % 360);
-        }
+      const absHandler = (ev) => applyReconciled(ev, true);
+      const fallbackHandler = (ev) => {
+        // Never allow plain deviceorientation to override a live deviceorientationabsolute stream on Android
+        if (receivedAbsoluteEvent) return;
+        applyReconciled(ev, false);
       };
       if ('ondeviceorientationabsolute' in window) {
         window.addEventListener('deviceorientationabsolute', absHandler, true);
-      } else {
-        window.addEventListener('deviceorientation', iosHandler, true);
       }
+      window.addEventListener('deviceorientation', fallbackHandler, true);
       // Re-check every 2 s so a compass that stops reporting drops back to North-Up
       setInterval(() => { if (activeHUDTarget) updateHUDDisplay(); }, 2000);
     }
@@ -4595,7 +4811,7 @@
         r: radioChannel || undefined,
         n: driveNotes || undefined,
         wd: windIsSet() ? trimTrailing([currentWindAngle, windSource === 'live' ? 'l' : 'm', windSetAt, currentWindSpeed]) : undefined,
-        rp: rallyPoint ? trimTrailing([+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5), rallyPoint.title !== 'Truck / Rally Point' ? rallyPoint.title : '']) : undefined,
+        rp: rallyPoint ? trimTrailing([+rallyPoint.lat.toFixed(5), +rallyPoint.lng.toFixed(5), rallyPoint.title !== 'camp' ? rallyPoint.title : '']) : undefined,
         s: standers.map(s => trimTrailing([s.title, +s.lat.toFixed(5), +s.lng.toFixed(5), s.atStandAt || '', s.hunter || '', s.note || '',
           typeof s.manualBearing === 'number' ? Math.round(s.manualBearing) : null])),
         w: walkers.map(w => trimTrailing([w.title, +w.lat.toFixed(5), +w.lng.toFixed(5), w.atStandAt || '', w.hunter || '', w.note || '']))
@@ -4695,7 +4911,7 @@
         const lat = Number(raw.rp[0]);
         const lng = Number(raw.rp[1]);
         if (isValidLatLng(lat, lng)) {
-          data.rally = { lat, lng, title: (isNew && cleanText(raw.rp[2], 60)) || 'Truck / Rally Point' };
+          data.rally = { lat, lng, title: normalizeCampWaypointLabel(isNew ? cleanText(raw.rp[2], 60) : 'camp') };
         } else {
           dropped++;
           data.dropped = dropped;
@@ -4741,8 +4957,8 @@
     function applyValidatedSync(data) {
       clearDrivePlan(false);
       if (data.wmu) {
-        const found = PA_WMUS.find(x => x.code === data.wmu);
-        if (found) { currentWMU = found; applyWMUHeader(); }
+        const found = getRegistryWMU(data.wmu);
+        if (found) { currentWMU = { ...found }; applyWMUHeader(); }
       }
       if (data.species) {
         driveSpecies = data.species;
@@ -4949,16 +5165,52 @@
     }
 
     function escapeHTML(str) {
-      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      return String(str ?? '').replace(/[&<>"'`]/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+        '`': '&#96;'
+      }[c]));
     }
 
     function escapeAttr(str) {
       return escapeHTML(str);
     }
 
-    function escapeXML(str) {
-      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+    function escapeJsString(str) {
+      return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n')
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
     }
+
+    function escapeJsAttr(str) {
+      return escapeAttr(escapeJsString(str));
+    }
+
+    function escapeXML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+    }
+
+    window.BearDriveUtils = Object.freeze({
+      BUILD_VERSION,
+      escapeHTML,
+      escapeAttr,
+      escapeJsString,
+      escapeJsAttr,
+      escapeXML,
+      normalizeCampWaypointLabel,
+      isCampRallyWaypoint,
+      reconcileCompassHeading
+    });
 
     function showToast(title, desc) {
       const toast = document.getElementById('tactical-toast');

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Bear Drive v2.4-pa-statewide — Authoritative Pennsylvania WMU Offline Pack Builder
+Bear Drive v2.4.1-pa-statewide — Authoritative Pennsylvania WMU Offline Pack Builder
 ===================================================================================
 Reproducible GIS pipeline using geopandas, shapely, and rasterio to build compact,
 strictly surveyed offline GeoJSON data packs (`data/packs/wmu-<id>.geojson`) clipped
 to official Pennsylvania Game Commission (PGC) WMU boundaries.
 
 Authoritative Public Data Sources (ZERO synthetic shapes or invented scores):
-  1. PASDA / PGC BND Wildlife Management Units 2021 (official 23 PA WMUs)
-  2. PASDA / USFS Allegheny National Forest Stands 2026 (WMU 2F)
+  1. PASDA / PGC BND Wildlife Management Units (22 active PA WMUs; 2H folded into 2G)
+  2. PASDA / USFS Allegheny National Forest Stands (WMU 2F)
   3. PASDA / DCNR Bureau of Forestry State Forest Winter Thermal Cover 202406,
      Mature Oak Stands 202406, and Young Aspen Stands 202303
   4. USFWS National Wetlands Inventory (NWI) palustrine wetlands
@@ -17,7 +17,7 @@ Authoritative Public Data Sources (ZERO synthetic shapes or invented scores):
      rasterio when --dem-tif is provided, or live USGS 3DEP ImageServer/identify)
 
 Usage:
-  /tmp/gis-venv/bin/python scripts/build_pa_wmu_packs.py --wmus 2F,2E,2D,1B,2G,2H
+  /tmp/gis-venv/bin/python scripts/build_pa_wmu_packs.py --wmus 2F,2E,2D,1B,2G
   /tmp/gis-venv/bin/python scripts/build_pa_wmu_packs.py --wmus 2G --dem-tif /path/to/3dep.tif
 """
 
@@ -51,12 +51,8 @@ USGS_3DEP_IDENTIFY = "https://elevation.nationalmap.gov/arcgis/rest/services/3DE
 # Format: (focus_label, min_lng, min_lat, max_lng, max_lat, anchor_lat, anchor_lng)
 RING1_WINDOWS = {
     "2G": (
-        "Sproul State Forest / Young Womans Creek (WMU 2G)",
-        -77.82, 41.35, -77.67, 41.47, 41.4076, -77.7436
-    ),
-    "2H": (
-        "Elk & Moshannon State Forest / Quehanna Core (WMU 2H)",
-        -78.47, 41.41, -78.32, 41.53, 41.4718, -78.3939
+        "Sproul / Elk / Moshannon SF & Quehanna Core (WMU 2G)",
+        -78.47, 41.35, -77.67, 41.53, 41.4076, -77.7436
     ),
     "2E": (
         "Clear Creek / Moshannon Foothills & Thermal Hollows (WMU 2E)",
@@ -661,9 +657,9 @@ def build_statewide_wmu_pack(wmu_code, wmu_geom, thermal_gdf, out_path, dem_samp
 
 def main():
     parser = argparse.ArgumentParser(description="Build authoritative PA WMU offline GeoJSON packs for Bear Drive.")
-    parser.add_argument("--wmus", default="2F,2E,2D,1B,2G,2H", help="Comma-separated WMU IDs (default: Ring 1)")
-    parser.add_argument("--all", action="store_true", help="Build packs for all 23 PA WMUs")
-    parser.add_argument("--boundaries", default="data/pa-wmu-boundaries.geojson", help="Path to official 23-WMU GeoJSON")
+    parser.add_argument("--wmus", default="2F,2E,2D,1B,2G", help="Comma-separated WMU IDs (default: Ring 1)")
+    parser.add_argument("--all", action="store_true", help="Build packs for all 22 PA WMUs")
+    parser.add_argument("--boundaries", default="data/pa-wmu-boundaries.geojson", help="Path to official 22-WMU GeoJSON")
     parser.add_argument("--legacy-2f", default="data/camp-2f-terrain.geojson", help="Verified v2.3 WMU 2F dataset")
     parser.add_argument("--out-dir", default="data/packs", help="Output directory for per-WMU packs")
     parser.add_argument("--thermal-zip", default="/tmp/dcnr_thermal_2024.zip", help="Cache path for DCNR Thermal Cover ZIP")

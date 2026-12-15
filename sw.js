@@ -1,8 +1,8 @@
-const SHELL_CACHE = 'beardrive-shell-v2.4';
+const SHELL_CACHE = 'beardrive-shell-v2.4.1';
 const TILE_CACHE = 'beardrive-tiles-v2';
-const PACK_CACHE = 'beardrive-packs-v2.4';
+const PACK_CACHE = 'beardrive-packs-v2.4.1';
 
-// Base PWA bundle stays compact: includes statewide 23-WMU boundaries + pre-bundled WMU 2F pack only.
+// Base PWA bundle stays compact: includes statewide 22-WMU boundaries + pre-bundled WMU 2F pack only.
 // All other WMUs are downloaded on demand into IndexedDB + PACK_CACHE via the WMU Data Packs drawer.
 const SHELL_ASSETS = [
   './',

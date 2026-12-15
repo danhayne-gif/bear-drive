@@ -1,5 +1,5 @@
 /**
- * Bear Drive v2.4-pa-statewide — Client-Side Offline WMU Pack Storage Engine (IndexedDB + SW Sync)
+ * Bear Drive v2.4.1-pa-statewide — Client-Side Offline WMU Pack Storage Engine (IndexedDB + SW Sync)
  * Persists downloaded per-WMU GeoJSON packs and bounding-box spatial index in IndexedDB,
  * requests navigator.storage.persist(), and coordinates cache routes with sw.js.
  */
@@ -7,9 +7,15 @@
   'use strict';
 
   const DB_NAME = 'beardrive_wmu_packs_v24';
+  const PACK_CACHE_NAME = 'beardrive-packs-v2.4.1';
   const DB_VERSION = 1;
   const PACK_STORE = 'packs';
   const SPATIAL_STORE = 'spatial_index';
+
+  function normalizePackCode(code) {
+    const raw = String(code || '').trim().toUpperCase();
+    return raw === '2H' ? '2G' : raw;
+  }
 
   let dbPromise = null;
   const memoryCache = new Map(); // fast hot lookup for currently loaded packs
@@ -78,7 +84,7 @@
   }
 
   async function putPackIntoDB(wmuCode, geojson, opts = {}) {
-    const code = String(wmuCode).toUpperCase();
+    const code = normalizePackCode(wmuCode);
     const features = Array.isArray(geojson?.features) ? geojson.features : [];
     const meta = geojson?.metadata || {};
     const rawJson = JSON.stringify(geojson);
@@ -165,6 +171,7 @@
         req.onsuccess = () => {
           const out = {};
           (req.result || []).forEach((rec) => {
+            if (rec.wmuCode === '2H') return; // Legacy consolidated unit folded into 2G
             out[rec.wmuCode] = stripGeoJSON(rec);
           });
           resolve(out);
@@ -179,7 +186,7 @@
   }
 
   async function getPack(wmuCode) {
-    const code = String(wmuCode || '').toUpperCase();
+    const code = normalizePackCode(wmuCode);
     if (!code) return null;
     if (memoryCache.has(code)) return memoryCache.get(code);
     try {
@@ -198,7 +205,7 @@
   }
 
   async function querySpatialIndex(wmuCode, bounds) {
-    const code = String(wmuCode || '').toUpperCase();
+    const code = normalizePackCode(wmuCode);
     if (!code) return [];
     try {
       const db = await openDB();
@@ -228,7 +235,7 @@
   }
 
   async function downloadPack(wmuCode, packUrl, onProgress) {
-    const code = String(wmuCode).toUpperCase();
+    const code = normalizePackCode(wmuCode);
     const url = packUrl || `./data/packs/wmu-${code.toLowerCase()}.geojson`;
     if (typeof onProgress === 'function') onProgress({ phase: 'persist', pct: 5 });
     const persisted = await requestPersistentStorage();
@@ -258,7 +265,7 @@
     notifyServiceWorker({ type: 'CACHE_WMU_PACK', wmuCode: code, url });
     if ('caches' in global) {
       try {
-        const packCache = await caches.open('beardrive-packs-v2.4');
+        const packCache = await caches.open(PACK_CACHE_NAME);
         await packCache.put(url, new Response(text, {
           status: 200,
           headers: { 'Content-Type': 'application/geo+json' }
@@ -273,7 +280,7 @@
   }
 
   async function removePack(wmuCode) {
-    const code = String(wmuCode).toUpperCase();
+    const code = normalizePackCode(wmuCode);
     const url = `./data/packs/wmu-${code.toLowerCase()}.geojson`;
     memoryCache.delete(code);
 
@@ -297,7 +304,7 @@
     notifyServiceWorker({ type: 'REMOVE_WMU_PACK', wmuCode: code, url });
     if ('caches' in global) {
       try {
-        const packCache = await caches.open('beardrive-packs-v2.4');
+        const packCache = await caches.open(PACK_CACHE_NAME);
         await packCache.delete(url);
       } catch (e) {
         // ignore
